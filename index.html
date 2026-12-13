@@ -194,7 +194,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-gray-900/75 p-3.5 rounded-2xl border border-gray-800/80">
         <div>
           <h2 class="text-sm sm:text-base font-bold text-white">📺 Sorozatok</h2>
-          <p class="text-xs text-gray-400">Kiválasztott évadok, kezdési és befejezési dátumok, szereplők.</p>
+          <p class="text-xs text-gray-400">Alapból csak a még megnézetlen sorozatok látszanak.</p>
         </div>
         <div class="flex items-center gap-2">
           <label class="flex items-center gap-1.5 text-xs font-medium text-emerald-400 cursor-pointer bg-emerald-950/30 border border-emerald-900/40 px-3 min-h-[40px] rounded-xl">
@@ -344,12 +344,25 @@
           <input type="password" id="cfgTmdbKey" placeholder="pl. a1b2c3d4e5..." class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[42px] text-base sm:text-xs text-white">
         </div>
         <div>
-          <label class="block text-gray-300 font-medium mb-1">JSONBin.io Bin ID (Külön új Watchlist Bin!)</label>
+          <label class="block text-gray-300 font-medium mb-1">Watchlist JSONBin.io Bin ID</label>
           <input type="text" id="cfgBinId" placeholder="pl. 675c8a1e..." class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[42px] text-base sm:text-xs text-white">
         </div>
         <div>
           <label class="block text-gray-300 font-medium mb-1">JSONBin.io X-Master-Key</label>
           <input type="password" id="cfgBinKey" placeholder="pl. $2a$10$..." class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[42px] text-base sm:text-xs text-white">
+        </div>
+
+        <!-- Privát Oscar összekötés (csak filmekhez) -->
+        <div class="bg-amber-950/20 p-3 rounded-2xl border border-amber-500/30 space-y-2.5">
+          <div class="text-amber-300 font-bold">🏆 Privát Oscar összekötés (filmek 2026-os átviteléhez)</div>
+          <div>
+            <label class="block text-gray-300 font-medium mb-1">Privát Oscar Bin ID</label>
+            <input type="text" id="cfgOscarBinId" placeholder="A Privát Oscar oldal JSONBin ID-ja..." class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[40px] text-base sm:text-xs text-white">
+          </div>
+          <div>
+            <label class="block text-gray-400 font-medium mb-1">Privát Oscar Master Key (opcionális, ha ugyanaz a fiók)</label>
+            <input type="password" id="cfgOscarBinKey" placeholder="Üresen hagyva a fenti kulcsot használja" class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[40px] text-base sm:text-xs text-white">
+          </div>
         </div>
       </div>
 
@@ -387,6 +400,8 @@
       27: "Horror", 53: "Horror", 10749: "Romantikus", 35: "Vígjáték", 37: "Western"
     };
 
+    const OSCAR_SEASON_YEAR = 2026;
+
     let state = {
       movies: [],
       series: [],
@@ -399,7 +414,9 @@
     let config = {
       tmdbKey: "",
       binId: "",
-      binKey: ""
+      binKey: "",
+      oscarBinId: "",
+      oscarBinKey: ""
     };
 
     window.addEventListener("DOMContentLoaded", async () => {
@@ -439,12 +456,16 @@
       document.getElementById("cfgTmdbKey").value = config.tmdbKey || "";
       document.getElementById("cfgBinId").value = config.binId || "";
       document.getElementById("cfgBinKey").value = config.binKey || "";
+      document.getElementById("cfgOscarBinId").value = config.oscarBinId || "";
+      document.getElementById("cfgOscarBinKey").value = config.oscarBinKey || "";
     }
 
     async function saveSettings() {
       config.tmdbKey = document.getElementById("cfgTmdbKey").value.trim();
       config.binId = document.getElementById("cfgBinId").value.trim();
       config.binKey = document.getElementById("cfgBinKey").value.trim();
+      config.oscarBinId = document.getElementById("cfgOscarBinId").value.trim();
+      config.oscarBinKey = document.getElementById("cfgOscarBinKey").value.trim();
       localStorage.setItem("wl_cfg", JSON.stringify(config));
       closeModal("settingsModal");
       hideBanner();
@@ -470,6 +491,8 @@
         document.getElementById("cfgTmdbKey").value = config.tmdbKey || "";
         document.getElementById("cfgBinId").value = config.binId || "";
         document.getElementById("cfgBinKey").value = config.binKey || "";
+        document.getElementById("cfgOscarBinId").value = config.oscarBinId || "";
+        document.getElementById("cfgOscarBinKey").value = config.oscarBinKey || "";
         document.getElementById("pasteInviteInput").value = "";
         closeModal("settingsModal");
         hideBanner();
@@ -592,6 +615,126 @@
           showBanner(`⚠️ Hálózati/kód hiba: ${e.message || "nem érhető el a JSONBin"}`);
         }
         return false;
+      }
+    }
+
+    async function transferMovieToOscar(movie, targetYear = OSCAR_SEASON_YEAR) {
+      const oscarBinId = (config.oscarBinId || "").trim();
+      const oscarKey = (config.oscarBinKey || config.binKey || "").trim();
+
+      if (!oscarBinId || !oscarKey) {
+        showBanner("⚠️ Add meg a Privát Oscar Bin ID-t a Beállításokban (⚙️) az átvitelhez!");
+        openModal("settingsModal");
+        return false;
+      }
+
+      showBanner(`🏆 „${movie.title}” átvitele a Privát Oscar (${targetYear}) listába...`);
+
+      try {
+        if (movie.tmdbId && config.tmdbKey && (!movie.originalTitle || !movie.overview)) {
+          try {
+            const full = await fetchTMDBFullDetails(movie.tmdbId, "movie");
+            movie.originalTitle = full.originalTitle || movie.originalTitle || movie.title;
+            movie.overview = full.overview || movie.overview || "";
+            movie.posterPath = full.posterPath || movie.posterPath || "";
+            movie.voteAverage = full.voteAverage || movie.voteAverage || 0;
+            movie.releaseYear = full.releaseYear || movie.releaseYear || String(targetYear);
+          } catch (e) {}
+        }
+
+        const getRes = await fetch(`https://api.jsonbin.io/v3/b/${encodeURIComponent(oscarBinId)}/latest`, {
+          headers: { "X-Master-Key": oscarKey }
+        });
+
+        if (!getRes.ok) {
+          showBanner(`⚠️ Nem sikerült elérni a Privát Oscar adatbázist (${getRes.status}).`);
+          return false;
+        }
+
+        const data = await getRes.json();
+        const record = data.record || {};
+        const oscarMovies = Array.isArray(record.movies) ? [...record.movies] : [];
+        let oscarSeasons = Array.isArray(record.seasons) ? [...record.seasons] : [2027, 2026, 2025];
+
+        if (!oscarSeasons.includes(targetYear)) {
+          oscarSeasons.push(targetYear);
+        }
+        oscarSeasons = [...new Set(oscarSeasons)].sort((a, b) => b - a);
+
+        const releaseYearNum = parseInt(movie.releaseYear, 10) || targetYear;
+        const movieGenres = (movie.genres && movie.genres.length > 0) ? [...movie.genres] : ["Dráma"];
+
+        const existing = oscarMovies.find(m =>
+          m.watchedYear === targetYear &&
+          ((movie.tmdbId && m.tmdbId === movie.tmdbId) ||
+           m.title.toLowerCase() === movie.title.toLowerCase())
+        );
+
+        let alreadyExisted = false;
+        if (existing) {
+          alreadyExisted = true;
+          existing.genres = [...new Set([...(existing.genres || []), ...movieGenres])];
+        } else {
+          oscarMovies.unshift({
+            id: "mov_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+            tmdbId: movie.tmdbId || null,
+            title: movie.title,
+            originalTitle: movie.originalTitle || movie.title,
+            releaseYear: releaseYearNum,
+            watchedYear: targetYear,
+            posterPath: movie.posterPath || "",
+            voteAverage: movie.voteAverage || 0,
+            overview: movie.overview || "",
+            genres: movieGenres,
+            p1Overall: [],
+            p2Overall: [],
+            p1NewRelease: [],
+            p2NewRelease: []
+          });
+        }
+
+        const putRes = await fetch(`https://api.jsonbin.io/v3/b/${encodeURIComponent(oscarBinId)}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Master-Key": oscarKey
+          },
+          body: JSON.stringify({
+            ...record,
+            movies: oscarMovies,
+            seasons: oscarSeasons
+          })
+        });
+
+        if (!putRes.ok) {
+          showBanner(`⚠️ Privát Oscar mentési hiba (${putRes.status}).`);
+          return false;
+        }
+
+        showBanner(
+          alreadyExisted
+            ? `🏆 „${movie.title}” már benne volt a ${targetYear}-os Privát Oscarban (műfajok frissítve)!`
+            : `🏆 „${movie.title}” átkerült a Privát Oscar ${targetYear}-os listájába!`
+        );
+        setTimeout(hideBanner, 3500);
+        return true;
+      } catch (e) {
+        showBanner(`⚠️ Privát Oscar átviteli hiba: ${e.message || "hálózati hiba"}`);
+        return false;
+      }
+    }
+
+    async function markWatchedAndSendToOscar(id) {
+      const item = state.movies.find(x => x.id === id);
+      if (!item) return;
+
+      if (!item.watched) {
+        item.watched = true;
+        await saveData();
+      }
+      await transferMovieToOscar(item, OSCAR_SEASON_YEAR);
+      if (!document.getElementById("detailModal").classList.contains("hidden")) {
+        openDetailModal("movie", id);
       }
     }
 
@@ -1147,6 +1290,31 @@
         </div>
       ` : "";
 
+      const movieActionButtons = type === "movie" ? `
+        <div class="space-y-2 pt-1">
+          <button onclick="markWatchedAndSendToOscar('${item.id}')" class="w-full min-h-[46px] rounded-xl text-xs font-extrabold cursor-pointer bg-gradient-to-r from-amber-400 to-yellow-500 active:scale-95 text-gray-950 shadow-lg flex items-center justify-center gap-1.5">
+            🏆 ${item.watched ? `Átvitel Privát Oscarba (${OSCAR_SEASON_YEAR})` : `Megnézve + Privát Oscar (${OSCAR_SEASON_YEAR})`}
+          </button>
+          <div class="flex gap-2">
+            <button onclick="toggleWatched('movie', '${item.id}')" class="flex-1 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer ${item.watched ? 'bg-emerald-600 text-white' : 'bg-gray-800 text-emerald-300 border border-emerald-500/30'}">
+              ${item.watched ? "✅ Megnézve (visszaállítás)" : "👁️ Csak megnézve"}
+            </button>
+            <button onclick="deleteItem('movie', '${item.id}')" class="bg-red-950/80 text-red-300 px-4 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer">
+              🗑️
+            </button>
+          </div>
+        </div>
+      ` : `
+        <div class="flex gap-2 pt-1">
+          <button onclick="toggleWatched('series', '${item.id}')" class="flex-1 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer ${item.watched ? 'bg-emerald-600 text-white' : 'bg-gray-800 text-emerald-300 border border-emerald-500/30'}">
+            ${item.watched ? "✅ Megnézve (kattints a visszaállításhoz)" : "👁️ Megjelölés megnézettként"}
+          </button>
+          <button onclick="deleteItem('series', '${item.id}')" class="bg-red-950/80 text-red-300 px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer">
+            🗑️
+          </button>
+        </div>
+      `;
+
       return `
         <div class="relative">
           ${backdrop ? `<img src="${backdrop}" class="w-full h-40 sm:h-48 object-cover opacity-40">` : `<div class="w-full h-24 bg-gradient-to-r from-sky-950 to-indigo-950"></div>`}
@@ -1192,14 +1360,7 @@
             </div>
           ` : ""}
 
-          <div class="flex gap-2 pt-1">
-            <button onclick="toggleWatched('${type}', '${item.id}')" class="flex-1 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer ${item.watched ? 'bg-emerald-600 text-white' : 'bg-gray-800 text-emerald-300 border border-emerald-500/30'}">
-              ${item.watched ? "✅ Megnézve (kattints a visszaállításhoz)" : "👁️ Megjelölés megnézettként"}
-            </button>
-            <button onclick="deleteItem('${type}', '${item.id}')" class="bg-red-950/80 text-red-300 px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer">
-              🗑️
-            </button>
-          </div>
+          ${movieActionButtons}
         </div>
       `;
     }
@@ -1215,6 +1376,7 @@
       if (item.tmdbId && config.tmdbKey && (!item.overview && (!item.cast || item.cast.length === 0))) {
         try {
           const full = await fetchTMDBFullDetails(item.tmdbId, type);
+          item.originalTitle = full.originalTitle || item.originalTitle || item.title;
           item.overview = full.overview || item.overview || "";
           item.cast = full.cast || item.cast || [];
           item.director = full.director || item.director || "";
@@ -1463,8 +1625,18 @@
 
     function renderSeriesGrid() {
       const watchedOnly = document.getElementById("filterSeriesWatchedOnly").checked;
-      let list = state.series;
-      if (watchedOnly) list = list.filter(s => s.watched);
+      const list = watchedOnly
+        ? state.series.filter(s => s.watched)
+        : state.series.filter(s => !s.watched);
+
+      if (list.length === 0) {
+        document.getElementById("seriesGrid").innerHTML = `
+          <div class="col-span-full bg-gray-900/60 border border-gray-800 rounded-2xl p-6 text-center text-xs text-gray-400">
+            ${watchedOnly ? "Még nincs megnézettként jelölt sorozat." : "Nincs megnézetlen sorozat a listában."}
+          </div>
+        `;
+        return;
+      }
 
       document.getElementById("seriesGrid").innerHTML = list.map(s => {
         const poster = s.posterPath ? `https://image.tmdb.org/t/p/w342${s.posterPath}` : "https://via.placeholder.com/342x513?text=Nincs+Poszter";
@@ -1475,7 +1647,7 @@
           : `${s.episodesCount} epizód`;
 
         return `
-          <div onclick="openDetailModal('series', '${s.id}')" class="bg-gray-900 rounded-2xl overflow-hidden border border-gray-800 card-hover flex flex-col relative cursor-pointer ${s.watched ? 'opacity-75' : ''}">
+          <div onclick="openDetailModal('series', '${s.id}')" class="bg-gray-900 rounded-2xl overflow-hidden border border-gray-800 card-hover flex flex-col relative cursor-pointer">
             <span class="absolute top-2 left-2 z-10 bg-black/85 text-purple-300 text-[10px] font-bold px-2 py-0.5 rounded-md">${badgeText}</span>
             ${s.watched ? `<span class="absolute top-2 right-2 z-10 bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">✅</span>` : ""}
 
