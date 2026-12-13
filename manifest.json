@@ -1,30 +1,29 @@
 {
-  "id": "/Shared-Watchlist/",
   "name": "Közös Watchlist – Maci & Cica",
   "short_name": "Watchlist",
-  "description": "Közös megnézendő filmek, filmsorozatok és sorozatok adatbázisa",
-  "start_url": "/Shared-Watchlist/index.html",
-  "scope": "/Shared-Watchlist/",
+  "description": "Megnézendő filmek és sorozatok közös listája",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#090b10",
   "theme_color": "#090b10",
-  "categories": ["entertainment", "lifestyle"],
+  "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/Shared-Watchlist/icon.png",
+      "src": "./icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/Shared-Watchlist/icon.png",
+      "src": "./icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/Shared-Watchlist/icon.svg",
+      "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
