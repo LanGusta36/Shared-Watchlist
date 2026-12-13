@@ -442,7 +442,7 @@
       localStorage.setItem("wl_cfg", JSON.stringify(config));
       closeModal("settingsModal");
       hideBanner();
-      await loadData(false);
+      await loadData(true);
       renderAll();
     }
 
@@ -467,12 +467,52 @@
         document.getElementById("pasteInviteInput").value = "";
         closeModal("settingsModal");
         hideBanner();
-        await loadData(false);
+        await loadData(true);
         renderAll();
         alert("✅ Sikeres szinkronizálás!");
       } catch (e) {
         alert("❌ Hibás kód!");
       }
+    }
+
+    // --- KOMPAKT FELHŐS PAYLOAD (100 KB LIMIT ALATT TARTÁSHOZ) ---
+    function compactMovie(m) {
+      return {
+        id: m.id,
+        tmdbId: m.tmdbId || null,
+        title: m.title,
+        genres: m.genres || [],
+        runtime: m.runtime || 0,
+        posterPath: m.posterPath || "",
+        voteAverage: m.voteAverage || 0,
+        releaseYear: m.releaseYear || "",
+        watched: !!m.watched
+      };
+    }
+
+    function compactSeries(s) {
+      return {
+        id: s.id,
+        tmdbId: s.tmdbId || null,
+        title: s.title,
+        displayTitle: s.displayTitle || s.title,
+        selectedSeason: s.selectedSeason ?? null,
+        seasonsCount: s.seasonsCount || 0,
+        episodesCount: s.episodesCount || 0,
+        posterPath: s.posterPath || "",
+        voteAverage: s.voteAverage || 0,
+        releaseYear: s.releaseYear || "",
+        startDate: s.startDate || "",
+        endDate: s.endDate || "",
+        watched: !!s.watched
+      };
+    }
+
+    function buildCompactPayload(moviesList = state.movies, seriesList = state.series) {
+      return {
+        movies: (moviesList || []).map(compactMovie),
+        series: (seriesList || []).map(compactSeries)
+      };
     }
 
     function getItemKey(item) {
@@ -493,12 +533,13 @@
           const existing = map.get(key);
           map.set(key, {
             ...existing,
-            watched: existing.watched || localItem.watched,
+            ...localItem,
+            watched: !!(existing.watched || localItem.watched),
             genres: [...new Set([...(existing.genres || []), ...(localItem.genres || [])])],
-            startDate: existing.startDate || localItem.startDate || "",
-            endDate: existing.endDate || localItem.endDate || "",
-            displayTitle: existing.displayTitle || localItem.displayTitle || existing.title,
-            selectedSeason: existing.selectedSeason ?? localItem.selectedSeason ?? null
+            startDate: localItem.startDate || existing.startDate || "",
+            endDate: localItem.endDate || existing.endDate || "",
+            displayTitle: localItem.displayTitle || existing.displayTitle || existing.title,
+            selectedSeason: localItem.selectedSeason ?? existing.selectedSeason ?? null
           });
         }
       }
@@ -513,6 +554,10 @@
         return false;
       }
 
+      const compact = buildCompactPayload(payload.movies, payload.series);
+      const serialized = JSON.stringify(compact);
+      const sizeKb = (new Blob([serialized]).size / 1024).toFixed(1);
+
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 10000);
 
@@ -523,14 +568,14 @@
             "Content-Type": "application/json",
             "X-Master-Key": binKey
           },
-          body: JSON.stringify(payload),
+          body: serialized,
           signal: controller.signal
         });
         clearTimeout(timer);
 
         if (!res.ok) {
           const errText = await res.text().catch(() => "");
-          showBanner(`⚠️ JSONBin hiba (${res.status}): ${errText.slice(0, 120) || "mentés sikertelen"}`);
+          showBanner(`⚠️ JSONBin hiba (${res.status}, ${sizeKb} KB): ${errText.slice(0, 120) || "mentés sikertelen"}`);
           return false;
         }
         return true;
@@ -546,11 +591,11 @@
     }
 
     async function manualSave() {
-      const payload = {
+      const fullPayload = {
         movies: state.movies,
         series: state.series
       };
-      localStorage.setItem("wl_data", JSON.stringify(payload));
+      localStorage.setItem("wl_data", JSON.stringify(fullPayload));
       renderAll();
 
       if (!config.binId || !config.binKey) {
@@ -559,9 +604,10 @@
       }
 
       showBanner("💾 Mentés a felhőbe...");
-      const ok = await pushToCloud(payload);
+      const ok = await pushToCloud(fullPayload);
       if (ok) {
-        showBanner("✅ Sikeresen mentve a felhőbe és helyben is!");
+        const kb = (new Blob([JSON.stringify(buildCompactPayload(state.movies, state.series))]).size / 1024).toFixed(1);
+        showBanner(`✅ Sikeresen mentve a felhőbe (${kb} KB) és helyben is!`);
         setTimeout(hideBanner, 2500);
       }
     }
@@ -607,8 +653,8 @@
               state.series = mergeByUniqueKey(remoteSeries, localSeries);
               await pushToCloud({ movies: state.movies, series: state.series });
             } else {
-              state.movies = remoteMovies;
-              state.series = remoteSeries;
+              state.movies = mergeByUniqueKey(localMovies, remoteMovies);
+              state.series = mergeByUniqueKey(localSeries, remoteSeries);
             }
 
             localStorage.setItem("wl_data", JSON.stringify({
@@ -1076,11 +1122,7 @@
       await saveData();
     }
 
-    function openDetailModal(type, id) {
-      const list = type === "movie" ? state.movies : state.series;
-      const item = list.find(x => x.id === id);
-      if (!item) return;
-
+    function renderDetailHtml(type, item) {
       const backdrop = item.backdropPath ? `https://image.tmdb.org/t/p/w780${item.backdropPath}` : "";
       const poster = item.posterPath ? `https://image.tmdb.org/t/p/w342${item.posterPath}` : "https://via.placeholder.com/342x513?text=Nincs+Poszter";
       const titleText = item.displayTitle || item.title;
@@ -1101,7 +1143,7 @@
         </div>
       ` : "";
 
-      document.getElementById("detailModalContent").innerHTML = `
+      return `
         <div class="relative">
           ${backdrop ? `<img src="${backdrop}" class="w-full h-40 sm:h-48 object-cover opacity-40">` : `<div class="w-full h-24 bg-gradient-to-r from-sky-950 to-indigo-950"></div>`}
           <button onclick="closeModal('detailModal')" class="absolute top-3 right-3 text-white w-9 h-9 flex items-center justify-center rounded-full bg-black/70 text-xl cursor-pointer">&times;</button>
@@ -1156,8 +1198,32 @@
           </div>
         </div>
       `;
+    }
 
+    async function openDetailModal(type, id) {
+      const list = type === "movie" ? state.movies : state.series;
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+
+      document.getElementById("detailModalContent").innerHTML = renderDetailHtml(type, item);
       openModal("detailModal");
+
+      // Ha kompakt rekordból jött és nincs leírás/szereplő, de van tmdbId + kulcs, pótoljuk helyben
+      if (item.tmdbId && config.tmdbKey && (!item.overview && (!item.cast || item.cast.length === 0))) {
+        try {
+          const full = await fetchTMDBFullDetails(item.tmdbId, type);
+          item.overview = full.overview || item.overview || "";
+          item.cast = full.cast || item.cast || [];
+          item.director = full.director || item.director || "";
+          item.backdropPath = full.backdropPath || item.backdropPath || "";
+          item.voteAverage = full.voteAverage || item.voteAverage || 0;
+          item.releaseYear = full.releaseYear || item.releaseYear || "";
+          localStorage.setItem("wl_data", JSON.stringify({ movies: state.movies, series: state.series }));
+          if (!document.getElementById("detailModal").classList.contains("hidden")) {
+            document.getElementById("detailModalContent").innerHTML = renderDetailHtml(type, item);
+          }
+        } catch (e) {}
+      }
     }
 
     async function toggleWatched(type, id) {
