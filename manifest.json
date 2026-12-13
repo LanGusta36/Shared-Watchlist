@@ -12,13 +12,13 @@
   "categories": ["entertainment", "lifestyle"],
   "icons": [
     {
-      "src": "/Shared-Watchlist/icon-512.png",
+      "src": "/Shared-Watchlist/icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/Shared-Watchlist/icon-512.png",
+      "src": "/Shared-Watchlist/icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
