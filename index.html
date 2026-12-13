@@ -267,6 +267,28 @@
         <div id="tmdbSearchResults" class="space-y-2.5">
           <p class="text-xs text-gray-500 text-center py-6">Keress rá a filmre, szériára vagy sorozatra...</p>
         </div>
+        <details class="bg-gray-950/80 border border-gray-800 rounded-2xl p-3 text-xs">
+  <summary class="text-gray-400 hover:text-sky-300 font-semibold cursor-pointer">✍️ Kézi felvétel (ha nincs találat a keresőben)</summary>
+  <div class="mt-3 space-y-2.5">
+    <input type="text" id="manualTitleInput" placeholder="Cím (pl. Ritka film címe)" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
+    <div class="grid grid-cols-2 gap-2">
+      <input type="number" id="manualYearInput" placeholder="Év (pl. 2024)" class="bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
+      <input type="number" id="manualRuntimeInput" placeholder="Hossz percben (pl. 105)" class="bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
+    </div>
+    <select id="manualGenreSelect" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
+      <option value="Akció">Akció</option>
+      <option value="Animációs film">Animációs film</option>
+      <option value="Dráma">Dráma</option>
+      <option value="Horror">Horror</option>
+      <option value="Romantikus">Romantikus</option>
+      <option value="Vígjáték">Vígjáték</option>
+      <option value="Western">Western</option>
+    </select>
+    <button onclick="addManualItem()" class="w-full bg-gray-800 hover:bg-gray-700 text-sky-300 font-bold min-h-[40px] rounded-xl border border-sky-500/30 cursor-pointer">
+      + Mentés kézzel
+    </button>
+  </div>
+</details>
 
         <!-- Confirmation Form -->
         <div id="selectedItemForm" class="hidden bg-gray-950 border border-sky-500/40 rounded-2xl p-4 space-y-4">
@@ -725,6 +747,62 @@
       closeModal("addModal");
       await saveData();
     }
+    async function addManualItem() {
+  const title = document.getElementById("manualTitleInput").value.trim();
+  if (!title) {
+    alert("Add meg a címet!");
+    return;
+  }
+  const releaseYear = document.getElementById("manualYearInput").value.trim();
+  const runtime = parseInt(document.getElementById("manualRuntimeInput").value, 10) || 0;
+  const genre = document.getElementById("manualGenreSelect").value;
+  const id = "wl_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+
+  if (state.addType === "series") {
+    state.series.unshift({
+      id,
+      tmdbId: null,
+      title,
+      originalTitle: title,
+      releaseYear,
+      runtime: 0,
+      seasonsCount: 1,
+      episodesCount: runtime || 0,
+      posterPath: "",
+      backdropPath: "",
+      voteAverage: 0,
+      overview: "",
+      cast: [],
+      director: "",
+      watched: false
+    });
+    switchTab("series", false);
+  } else {
+    state.movies.unshift({
+      id,
+      tmdbId: null,
+      title,
+      originalTitle: title,
+      releaseYear,
+      runtime,
+      posterPath: "",
+      backdropPath: "",
+      voteAverage: 0,
+      overview: "",
+      cast: [],
+      director: "",
+      genres: [genre],
+      watched: false
+    });
+    switchTab("movies", false);
+  }
+
+  document.getElementById("manualTitleInput").value = "";
+  document.getElementById("manualYearInput").value = "";
+  document.getElementById("manualRuntimeInput").value = "";
+  closeModal("addModal");
+  await saveData();
+}
 
     // --- RÉSZLETES ADATLAP ---
     function openDetailModal(type, id) {
