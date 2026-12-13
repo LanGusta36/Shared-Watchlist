@@ -11,7 +11,7 @@
   <title>Közös Watchlist – Maci & Cica</title>
 
   <link rel="manifest" href="./manifest.json" />
- <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="icon" type="image/png" sizes="512x512" href="./icon.png" />
   <link rel="apple-touch-icon" href="./icon.png" />
 
@@ -109,7 +109,7 @@
           🔄 <span>Szinkron</span>
         </button>
 
-        <button onclick="pickRandomWatch()" class="flex-1 sm:flex-initial bg-indigo-500/20 border border-indigo-500/40 active:scale-95 hover:bg-indigo-500/30 text-indigo-300 font-semibold text-xs min-h-[38px] px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0">
+        <button id="randomWatchBtn" onclick="pickRandomWatch()" class="flex-1 sm:flex-initial bg-indigo-500/20 border border-indigo-500/40 active:scale-95 hover:bg-indigo-500/30 text-indigo-300 font-semibold text-xs min-h-[38px] px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0">
           🎲 <span>Mit nézzünk?</span>
         </button>
 
@@ -505,7 +505,7 @@
     }
 
     function compactMovie(m) {
-      return {
+      const obj = {
         id: m.id,
         tmdbId: m.tmdbId || null,
         title: m.title,
@@ -516,6 +516,10 @@
         releaseYear: m.releaseYear || "",
         watched: !!m.watched
       };
+      if (m.collectionId !== undefined) {
+        obj.collectionId = m.collectionId;
+      }
+      return obj;
     }
 
     function compactSeries(s) {
@@ -564,6 +568,7 @@
             ...localItem,
             watched: !!(existing.watched || localItem.watched),
             genres: [...new Set([...(existing.genres || []), ...(localItem.genres || [])])],
+            collectionId: localItem.collectionId !== undefined ? localItem.collectionId : existing.collectionId,
             startDate: localItem.startDate || existing.startDate || "",
             endDate: localItem.endDate || existing.endDate || "",
             displayTitle: localItem.displayTitle || existing.displayTitle || existing.title,
@@ -639,6 +644,7 @@
             movie.posterPath = full.posterPath || movie.posterPath || "";
             movie.voteAverage = full.voteAverage || movie.voteAverage || 0;
             movie.releaseYear = full.releaseYear || movie.releaseYear || String(targetYear);
+            if (movie.collectionId === undefined) movie.collectionId = full.collectionId;
           } catch (e) {}
         }
 
@@ -849,6 +855,7 @@
 
       return {
         tmdbId: data.id,
+        collectionId: data.belongs_to_collection ? data.belongs_to_collection.id : null,
         title: data.title || data.name,
         originalTitle: data.original_title || data.original_name,
         releaseYear: (data.release_date || data.first_air_date || "").split("-")[0] || "",
@@ -863,6 +870,126 @@
         director,
         genres: mappedGenres
       };
+    }
+
+    async function ensureCollectionIds() {
+      if (!config.tmdbKey) return;
+      const missing = state.movies.filter(m => !m.watched && m.tmdbId && m.collectionId === undefined);
+      if (missing.length === 0) return;
+
+      const batchSize = 15;
+      let changed = false;
+      for (let i = 0; i < missing.length; i += batchSize) {
+        const chunk = missing.slice(i, i + batchSize);
+        await Promise.all(chunk.map(async m => {
+          try {
+            const res = await fetch(`https://api.themoviedb.org/3/movie/${m.tmdbId}?api_key=${config.tmdbKey}&language=hu-HU`);
+            if (res.ok) {
+              const data = await res.json();
+              m.collectionId = data.belongs_to_collection ? data.belongs_to_collection.id : null;
+              if (!m.releaseYear && data.release_date) {
+                m.releaseYear = data.release_date.split("-")[0] || "";
+              }
+              changed = true;
+            }
+          } catch (e) {}
+        }));
+      }
+
+      if (changed) {
+        localStorage.setItem("wl_data", JSON.stringify({
+          movies: state.movies,
+          series: state.series
+        }));
+      }
+    }
+
+    function romanToNum(str) {
+      const map = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 };
+      return map[str.toUpperCase()] || null;
+    }
+
+    function parseSequelInfo(title) {
+      const clean = (title || "").trim();
+      const numMatch = clean.match(/^(.+?)[\s:\-–]+(\d{1,2})\.?(?:\s*rész)?(?:\s*[:\-–].*)?$/i);
+      if (numMatch) {
+        return { base: numMatch[1].trim().toLowerCase(), part: parseInt(numMatch[2], 10) };
+      }
+      const romanMatch = clean.match(/^(.+?)[\s:\-–]+(X|IX|VIII|VII|VI|V|IV|III|II)\.?(?:\s*[:\-–].*)?$/);
+      if (romanMatch) {
+        const val = romanToNum(romanMatch[2]);
+        if (val) return { base: romanMatch[1].trim().toLowerCase(), part: val };
+      }
+      const colonMatch = clean.match(/^([^:\-–]{3,})[\s]*[:\-–][\s]*(.+)$/);
+      if (colonMatch) {
+        return { base: colonMatch[1].trim().toLowerCase(), part: null };
+      }
+      return { base: clean.toLowerCase(), part: 1 };
+    }
+
+    function getBlockedSequelIds() {
+      const blocked = new Set();
+
+      const collections = new Map();
+      for (const m of state.movies) {
+        if (m.collectionId != null) {
+          if (!collections.has(m.collectionId)) collections.set(m.collectionId, []);
+          collections.get(m.collectionId).push(m);
+        }
+      }
+
+      for (const [, list] of collections) {
+        if (list.length < 2) continue;
+        const sorted = [...list].sort((a, b) => {
+          const yA = parseInt(a.releaseYear, 10) || 9999;
+          const yB = parseInt(b.releaseYear, 10) || 9999;
+          if (yA !== yB) return yA - yB;
+          const pA = parseSequelInfo(a.title).part || 99;
+          const pB = parseSequelInfo(b.title).part || 99;
+          if (pA !== pB) return pA - pB;
+          return a.title.localeCompare(b.title);
+        });
+
+        const firstUnwatchedIdx = sorted.findIndex(m => !m.watched);
+        if (firstUnwatchedIdx !== -1) {
+          for (let i = firstUnwatchedIdx + 1; i < sorted.length; i++) {
+            if (!sorted[i].watched) {
+              blocked.add(sorted[i].id);
+            }
+          }
+        }
+      }
+
+      const titleGroups = new Map();
+      for (const m of state.movies) {
+        if (m.collectionId != null) continue;
+        const info = parseSequelInfo(m.title);
+        if (info.base.length < 3) continue;
+        if (!titleGroups.has(info.base)) titleGroups.set(info.base, []);
+        titleGroups.get(info.base).push({ movie: m, part: info.part });
+      }
+
+      for (const [, group] of titleGroups) {
+        if (group.length < 2) continue;
+        const sorted = [...group].sort((a, b) => {
+          const yA = parseInt(a.movie.releaseYear, 10) || 9999;
+          const yB = parseInt(b.movie.releaseYear, 10) || 9999;
+          if (a.part != null && b.part != null && a.part !== b.part) return a.part - b.part;
+          if (yA !== yB) return yA - yB;
+          return (a.part || 99) - (b.part || 99);
+        });
+
+        const firstUnwatchedIdx = sorted.findIndex(item => !item.movie.watched);
+        if (firstUnwatchedIdx !== -1) {
+          for (let i = firstUnwatchedIdx + 1; i < sorted.length; i++) {
+            if (!sorted[i].movie.watched) {
+              blocked.add(sorted[i].movie.id);
+            }
+          }
+        }
+      }
+
+      return blocked;
     }
 
     function openAddModal(forcedType) {
@@ -1045,6 +1172,7 @@
 
         state.pendingItem = {
           isCollection: true,
+          collectionId: col.id,
           title: col.name,
           posterPath: col.poster_path || "",
           parts
@@ -1147,6 +1275,7 @@
           const full = await fetchTMDBFullDetails(p.id, "movie");
           state.movies.unshift({
             ...full,
+            collectionId: full.collectionId || state.pendingItem.collectionId || null,
             id: "wl_" + Date.now() + "_" + Math.floor(Math.random() * 99999),
             genres: chosenGenres,
             watched: false
@@ -1233,6 +1362,7 @@
         state.movies.unshift({
           id,
           tmdbId: null,
+          collectionId: null,
           title,
           originalTitle: title,
           releaseYear,
@@ -1383,6 +1513,7 @@
           item.backdropPath = full.backdropPath || item.backdropPath || "";
           item.voteAverage = full.voteAverage || item.voteAverage || 0;
           item.releaseYear = full.releaseYear || item.releaseYear || "";
+          if (item.collectionId === undefined) item.collectionId = full.collectionId;
           localStorage.setItem("wl_data", JSON.stringify({ movies: state.movies, series: state.series }));
           if (!document.getElementById("detailModal").classList.contains("hidden")) {
             document.getElementById("detailModalContent").innerHTML = renderDetailHtml(type, item);
@@ -1409,20 +1540,57 @@
       await saveData();
     }
 
-    function pickRandomWatch() {
+    async function pickRandomWatch() {
+      const btn = document.getElementById("randomWatchBtn");
+      const hasMissingCollections = config.tmdbKey && state.movies.some(m => !m.watched && m.tmdbId && m.collectionId === undefined);
+
+      if (hasMissingCollections && btn) {
+        btn.disabled = true;
+        btn.innerHTML = `⏳ <span>Szériák...</span>`;
+      }
+
+      try {
+        await ensureCollectionIds();
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `🎲 <span>Mit nézzünk?</span>`;
+        }
+      }
+
+      const blockedSequels = getBlockedSequelIds();
       const maxRt = parseInt(document.getElementById("filterMaxRuntime").value, 10);
+
       const unwatched = state.movies.filter(m => {
         if (m.watched) return false;
+        if (blockedSequels.has(m.id)) return false;
         if (maxRt > 0 && (!m.runtime || m.runtime > maxRt)) return false;
         return true;
       });
 
-      const picks = [];
-      GENRES.forEach(genre => {
-        const pool = unwatched.filter(m => (m.genres || []).includes(genre));
+      const usedMovieIds = new Set();
+      const picksByGenre = new Map();
+
+      // A szűkebb műfajokat sorsoljuk először, hogy egy több műfajú film ne vegye el tőlük az egyetlen jelöltet
+      const genresByPoolSize = [...GENRES].sort((a, b) => {
+        const countA = unwatched.filter(m => (m.genres || []).includes(a)).length;
+        const countB = unwatched.filter(m => (m.genres || []).includes(b)).length;
+        return countA - countB;
+      });
+
+      genresByPoolSize.forEach(genre => {
+        const pool = unwatched.filter(m => !usedMovieIds.has(m.id) && (m.genres || []).includes(genre));
         if (pool.length > 0) {
           const chosen = pool[Math.floor(Math.random() * pool.length)];
-          picks.push({ genre, movie: chosen });
+          usedMovieIds.add(chosen.id);
+          picksByGenre.set(genre, chosen);
+        }
+      });
+
+      const picks = [];
+      GENRES.forEach(genre => {
+        if (picksByGenre.has(genre)) {
+          picks.push({ genre, movie: picksByGenre.get(genre) });
         }
       });
 
@@ -1431,12 +1599,16 @@
         return;
       }
 
+      const skippedInfo = blockedSequels.size > 0
+        ? ` • ${blockedSequels.size} későbbi folytatás kihagyva`
+        : "";
+
       document.getElementById("detailModalContent").innerHTML = `
         <div class="p-4 sm:p-5 space-y-4">
           <div class="flex items-center justify-between border-b border-gray-800 pb-3">
             <div>
               <h3 class="text-base sm:text-lg font-extrabold text-white">🎲 Műfajonként 1 esti tipp</h3>
-              <p class="text-xs text-gray-400">${maxRt > 0 ? `Max. ${maxRt} perces filmekből sorsolva` : "Minden elérhető műfajból 1-1 jelölt"}</p>
+              <p class="text-xs text-gray-400">${maxRt > 0 ? `Max. ${maxRt} perces filmekből sorsolva` : "Minden elérhető műfajból 1-1 egyedi jelölt"}${skippedInfo}</p>
             </div>
             <div class="flex items-center gap-2">
               <button onclick="pickRandomWatch()" class="bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 font-bold text-xs px-3 py-2 rounded-xl cursor-pointer">
@@ -1517,6 +1689,7 @@
                 autoGenres.forEach(g => {
                   if (!existing.genres.includes(g)) existing.genres.push(g);
                 });
+                if (existing.collectionId === undefined) existing.collectionId = details.collectionId;
               } else {
                 state.movies.push({ ...details, id, genres: autoGenres, watched: false });
               }
