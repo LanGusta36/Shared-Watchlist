@@ -104,6 +104,9 @@
         <button onclick="manualRefresh()" title="Szinkronizálás" class="bg-gray-800/90 active:scale-95 hover:bg-gray-700 text-gray-200 text-xs font-medium min-h-[38px] px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0">
           🔄 <span>Szinkron</span>
         </button>
+        <button onclick="manualSave()" title="Mentés felhőbe és helyben" class="bg-emerald-500/20 border border-emerald-500/40 active:scale-95 hover:bg-emerald-500/30 text-emerald-300 font-semibold text-xs min-h-[38px] px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0">
+  💾 <span>Mentés</span>
+</button>
 
         <button onclick="pickRandomWatch()" class="flex-1 sm:flex-initial bg-indigo-500/20 border border-indigo-500/40 active:scale-95 hover:bg-indigo-500/30 text-indigo-300 font-semibold text-xs min-h-[38px] px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer">
           🎲 <span>Mit nézzünk?</span>
@@ -478,6 +481,26 @@
       showBanner("✅ Naprakész a Watchlist!");
       setTimeout(hideBanner, 2000);
     }
+    async function manualSave() {
+  const payload = {
+    movies: state.movies,
+    series: state.series
+  };
+  localStorage.setItem("wl_data", JSON.stringify(payload));
+  renderAll();
+
+  if (!config.binId || !config.binKey) {
+    showBanner("💾 Helyben mentve (a felhős szinkronhoz állítsd be a JSONBin adatokat a ⚙️ menüben).");
+    return;
+  }
+
+  showBanner("💾 Mentés a felhőbe...");
+  const ok = await pushToCloud(payload);
+  if (ok) {
+    showBanner("✅ Sikeresen mentve a felhőbe és helyben is!");
+    setTimeout(hideBanner, 2500);
+  }
+}
 
     async function loadData() {
       const local = localStorage.getItem("wl_data");
