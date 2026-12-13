@@ -100,19 +100,20 @@
       </div>
 
       <!-- Action Buttons -->
-      <div class="flex items-center gap-2 w-full sm:w-auto">
-        <button onclick="manualRefresh()" title="Szinkronizálás" class="bg-gray-800/90 active:scale-95 hover:bg-gray-700 text-gray-200 text-xs font-medium min-h-[38px] px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto overflow-x-auto no-scrollbar">
+        <button onclick="manualSave()" title="Mentés felhőbe és helyben" class="bg-emerald-500/20 border border-emerald-500/40 active:scale-95 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold min-h-[38px] px-2.5 sm:px-3 rounded-xl flex items-center justify-center gap-1 transition cursor-pointer shrink-0">
+          💾 <span>Mentés</span>
+        </button>
+
+        <button onclick="manualRefresh()" title="Szinkronizálás és összefésülés" class="bg-gray-800/90 active:scale-95 hover:bg-gray-700 text-gray-200 text-xs font-medium min-h-[38px] px-2.5 sm:px-3 rounded-xl flex items-center justify-center gap-1 transition cursor-pointer shrink-0">
           🔄 <span>Szinkron</span>
         </button>
-        <button onclick="manualSave()" title="Mentés felhőbe és helyben" class="bg-emerald-500/20 border border-emerald-500/40 active:scale-95 hover:bg-emerald-500/30 text-emerald-300 font-semibold text-xs min-h-[38px] px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0">
-  💾 <span>Mentés</span>
-</button>
 
-        <button onclick="pickRandomWatch()" class="flex-1 sm:flex-initial bg-indigo-500/20 border border-indigo-500/40 active:scale-95 hover:bg-indigo-500/30 text-indigo-300 font-semibold text-xs min-h-[38px] px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer">
+        <button onclick="pickRandomWatch()" class="flex-1 sm:flex-initial bg-indigo-500/20 border border-indigo-500/40 active:scale-95 hover:bg-indigo-500/30 text-indigo-300 font-semibold text-xs min-h-[38px] px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0">
           🎲 <span>Mit nézzünk?</span>
         </button>
 
-        <button onclick="openAddModal()" class="bg-gradient-to-r from-sky-400 to-indigo-500 active:scale-95 text-gray-950 font-bold text-xs sm:text-sm min-h-[38px] px-3.5 rounded-xl flex items-center justify-center gap-1 transition cursor-pointer shrink-0">
+        <button onclick="openAddModal()" class="bg-gradient-to-r from-sky-400 to-indigo-500 active:scale-95 text-gray-950 font-bold text-xs sm:text-sm min-h-[38px] px-3 sm:px-3.5 rounded-xl flex items-center justify-center gap-1 transition cursor-pointer shrink-0">
           <span class="text-base leading-none">+</span> <span>Hozzáadás</span>
         </button>
 
@@ -153,7 +154,7 @@
   </nav>
 
   <!-- Status Banner -->
-  <div id="statusBanner" class="hidden bg-indigo-950/90 border-b border-indigo-700/50 text-indigo-200 text-xs py-2 px-4 text-center"></div>
+  <div id="statusBanner" class="hidden bg-indigo-950/90 border-b border-indigo-700/50 text-indigo-200 text-xs py-2 px-4 text-center break-words"></div>
 
   <!-- Main Content -->
   <main class="max-w-7xl w-full mx-auto px-3.5 sm:px-4 py-4 sm:py-6">
@@ -192,13 +193,13 @@
     <section id="view-series" class="hidden space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-gray-900/75 p-3.5 rounded-2xl border border-gray-800/80">
         <div>
-          <h2 class="text-sm sm:text-base font-bold text-white">📺 Megnézendő Sorozatok</h2>
+          <h2 class="text-sm sm:text-base font-bold text-white">📺 Sorozatok</h2>
           <p class="text-xs text-gray-400">Kiválasztott évadok, kezdési és befejezési dátumok, szereplők.</p>
         </div>
         <div class="flex items-center gap-2">
           <label class="flex items-center gap-1.5 text-xs font-medium text-emerald-400 cursor-pointer bg-emerald-950/30 border border-emerald-900/40 px-3 min-h-[40px] rounded-xl">
-            <input type="checkbox" id="filterSeriesWatched" onchange="renderAll()" class="accent-emerald-500 w-4 h-4 rounded">
-            <span>✅ Megnézettek</span>
+            <input type="checkbox" id="filterSeriesWatchedOnly" onchange="renderAll()" class="accent-emerald-500 w-4 h-4 rounded">
+            <span>✅ Csak megnézettek</span>
           </label>
           <button onclick="openAddModal('series')" class="bg-purple-500 hover:bg-purple-400 text-white font-bold text-xs px-4 min-h-[40px] rounded-xl cursor-pointer shrink-0">
             + Új sorozat
@@ -414,7 +415,7 @@
         showBanner("⚠️ Add meg a TMDB API kulcsodat és a Watchlist JSONBin ID-t a Beállításokban (⚙️)!");
       }
 
-      await loadData();
+      await loadData(true);
       renderAll();
     });
 
@@ -441,7 +442,7 @@
       localStorage.setItem("wl_cfg", JSON.stringify(config));
       closeModal("settingsModal");
       hideBanner();
-      await loadData();
+      await loadData(false);
       renderAll();
     }
 
@@ -466,7 +467,7 @@
         document.getElementById("pasteInviteInput").value = "";
         closeModal("settingsModal");
         hideBanner();
-        await loadData();
+        await loadData(false);
         renderAll();
         alert("✅ Sikeres szinkronizálás!");
       } catch (e) {
@@ -474,57 +475,151 @@
       }
     }
 
-    async function manualRefresh() {
-      showBanner("🔄 Szinkronizálás...");
-      await loadData();
-      renderAll();
-      showBanner("✅ Naprakész a Watchlist!");
-      setTimeout(hideBanner, 2000);
+    function getItemKey(item) {
+      if (item.tmdbId) return `tmdb_${item.tmdbId}_${item.selectedSeason || "all"}`;
+      return `id_${item.id}`;
     }
+
+    function mergeByUniqueKey(remoteList = [], localList = []) {
+      const map = new Map();
+      for (const item of remoteList) {
+        map.set(getItemKey(item), { ...item });
+      }
+      for (const localItem of localList) {
+        const key = getItemKey(localItem);
+        if (!map.has(key)) {
+          map.set(key, { ...localItem });
+        } else {
+          const existing = map.get(key);
+          map.set(key, {
+            ...existing,
+            watched: existing.watched || localItem.watched,
+            genres: [...new Set([...(existing.genres || []), ...(localItem.genres || [])])],
+            startDate: existing.startDate || localItem.startDate || "",
+            endDate: existing.endDate || localItem.endDate || "",
+            displayTitle: existing.displayTitle || localItem.displayTitle || existing.title,
+            selectedSeason: existing.selectedSeason ?? localItem.selectedSeason ?? null
+          });
+        }
+      }
+      return Array.from(map.values());
+    }
+
+    async function pushToCloud(payload) {
+      const binId = (config.binId || "").trim();
+      const binKey = (config.binKey || "").trim();
+      if (!binId || !binKey) {
+        showBanner("⚠️ Hiányzik a Bin ID vagy az X-Master-Key a Beállításokban!");
+        return false;
+      }
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10000);
+
+      try {
+        const res = await fetch(`https://api.jsonbin.io/v3/b/${encodeURIComponent(binId)}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Master-Key": binKey
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+
+        if (!res.ok) {
+          const errText = await res.text().catch(() => "");
+          showBanner(`⚠️ JSONBin hiba (${res.status}): ${errText.slice(0, 120) || "mentés sikertelen"}`);
+          return false;
+        }
+        return true;
+      } catch (e) {
+        clearTimeout(timer);
+        if (e.name === "AbortError") {
+          showBanner("⚠️ Időtúllépés a felhő mentésnél — a helyi adatod megmaradt.");
+        } else {
+          showBanner(`⚠️ Hálózati/kód hiba: ${e.message || "nem érhető el a JSONBin"}`);
+        }
+        return false;
+      }
+    }
+
     async function manualSave() {
-  const payload = {
-    movies: state.movies,
-    series: state.series
-  };
-  localStorage.setItem("wl_data", JSON.stringify(payload));
-  renderAll();
+      const payload = {
+        movies: state.movies,
+        series: state.series
+      };
+      localStorage.setItem("wl_data", JSON.stringify(payload));
+      renderAll();
 
-  if (!config.binId || !config.binKey) {
-    showBanner("💾 Helyben mentve (a felhős szinkronhoz állítsd be a JSONBin adatokat a ⚙️ menüben).");
-    return;
-  }
+      if (!config.binId || !config.binKey) {
+        showBanner("💾 Helyben mentve (állítsd be a JSONBin ID-t és Master Key-t a ⚙️ menüben).");
+        return;
+      }
 
-  showBanner("💾 Mentés a felhőbe...");
-  const ok = await pushToCloud(payload);
-  if (ok) {
-    showBanner("✅ Sikeresen mentve a felhőbe és helyben is!");
-    setTimeout(hideBanner, 2500);
-  }
-}
+      showBanner("💾 Mentés a felhőbe...");
+      const ok = await pushToCloud(payload);
+      if (ok) {
+        showBanner("✅ Sikeresen mentve a felhőbe és helyben is!");
+        setTimeout(hideBanner, 2500);
+      }
+    }
 
-    async function loadData() {
+    async function manualRefresh() {
+      showBanner("🔄 Szinkronizálás és összefésülés...");
+      await loadData(true);
+      renderAll();
+      if (!document.getElementById("statusBanner").textContent.startsWith("⚠️")) {
+        showBanner("✅ Watchlist szinkronizálva!");
+        setTimeout(hideBanner, 2500);
+      }
+    }
+
+    async function loadData(mergeWithLocal = false) {
+      let localMovies = [];
+      let localSeries = [];
       const local = localStorage.getItem("wl_data");
       if (local) {
-        const parsed = JSON.parse(local);
-        state.movies = parsed.movies || [];
-        state.series = parsed.series || [];
-      }
-      if (config.binId && config.binKey) {
         try {
-          const res = await fetch(`https://api.jsonbin.io/v3/b/${config.binId}/latest`, {
-            headers: { "X-Master-Key": config.binKey }
+          const parsed = JSON.parse(local);
+          localMovies = parsed.movies || [];
+          localSeries = parsed.series || [];
+          state.movies = localMovies;
+          state.series = localSeries;
+        } catch (e) {}
+      }
+
+      const binId = (config.binId || "").trim();
+      const binKey = (config.binKey || "").trim();
+      if (binId && binKey) {
+        try {
+          const res = await fetch(`https://api.jsonbin.io/v3/b/${encodeURIComponent(binId)}/latest`, {
+            headers: { "X-Master-Key": binKey }
           });
           if (res.ok) {
             const data = await res.json();
-            state.movies = data.record.movies || [];
-            state.series = data.record.series || [];
+            const remoteMovies = (data.record && data.record.movies) || [];
+            const remoteSeries = (data.record && data.record.series) || [];
+
+            if (mergeWithLocal && (localMovies.length > 0 || localSeries.length > 0)) {
+              state.movies = mergeByUniqueKey(remoteMovies, localMovies);
+              state.series = mergeByUniqueKey(remoteSeries, localSeries);
+              await pushToCloud({ movies: state.movies, series: state.series });
+            } else {
+              state.movies = remoteMovies;
+              state.series = remoteSeries;
+            }
+
             localStorage.setItem("wl_data", JSON.stringify({
               movies: state.movies,
               series: state.series
             }));
+          } else {
+            showBanner(`⚠️ JSONBin olvasási hiba (${res.status}) — helyi adatok megőrizve.`);
           }
         } catch (e) {
-          showBanner("⚠️ Offline mód: helyi mentés betöltve.");
+          showBanner("⚠️ Offline mód: helyi mentés megőrizve.");
         }
       }
     }
@@ -536,21 +631,7 @@
       };
       localStorage.setItem("wl_data", JSON.stringify(payload));
       renderAll();
-
-      if (config.binId && config.binKey) {
-        try {
-          await fetch(`https://api.jsonbin.io/v3/b/${config.binId}`, {
-            method: "PUT",
-            headers: {
-              "Content-Type": "application/json",
-              "X-Master-Key": config.binKey
-            },
-            body: JSON.stringify(payload)
-          });
-        } catch (e) {
-          showBanner("⚠️ Felhő mentési hiba!");
-        }
-      }
+      await pushToCloud(payload);
     }
 
     // --- TMDB ADATLEKÉRDEZÉS ---
@@ -636,7 +717,6 @@
         results = dataEn.results || [];
       }
 
-      // Ha szériát keresel, de nincs külön TMDB collection, filmkereséssel listázza a részeket
       if (state.addType === "collection" && results.length === 0) {
         let mRes = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${config.tmdbKey}&query=${encodeURIComponent(q)}&language=hu-HU`);
         let mData = await mRes.json();
@@ -983,7 +1063,6 @@
       await saveData();
     }
 
-    // --- SOROZAT DÁTUMOK ---
     async function updateSeriesDates(id) {
       const s = state.series.find(x => x.id === id);
       if (!s) return;
@@ -997,7 +1076,6 @@
       await saveData();
     }
 
-    // --- RÉSZLETES ADATLAP ---
     function openDetailModal(type, id) {
       const list = type === "movie" ? state.movies : state.series;
       const item = list.find(x => x.id === id);
@@ -1100,7 +1178,6 @@
       await saveData();
     }
 
-    // --- MŰFAJONKÉNT 1 SORSOLT FILM ---
     function pickRandomWatch() {
       const maxRt = parseInt(document.getElementById("filterMaxRuntime").value, 10);
       const unwatched = state.movies.filter(m => {
@@ -1163,7 +1240,6 @@
       openModal("detailModal");
     }
 
-    // --- TÖMEGES IMPORT (AUTOMATIKUS MŰFAJ-BESOROLÁSSAL) ---
     async function runBulkImport() {
       if (!config.tmdbKey) {
         alert("Add meg a TMDB API kulcsot a Beállításokban!");
@@ -1202,7 +1278,10 @@
 
             if (type === "movie") {
               const autoGenres = details.genres && details.genres.length > 0 ? details.genres : ["Dráma"];
-              const existing = state.movies.find(m => m.tmdbId === hit.id);
+              const existing = state.movies.find(m =>
+                (m.tmdbId && m.tmdbId === hit.id) ||
+                m.title.toLowerCase() === details.title.toLowerCase()
+              );
               if (existing) {
                 autoGenres.forEach(g => {
                   if (!existing.genres.includes(g)) existing.genres.push(g);
@@ -1212,7 +1291,10 @@
               }
               log.innerHTML += `<div class="text-emerald-400">✅ <b>${details.title}</b> ${details.runtime ? `(${details.runtime} perc)` : ""} <span class="text-sky-300 text-[11px]">→ [${autoGenres.join(", ")}]</span></div>`;
             } else {
-              const existingSeries = state.series.find(s => s.tmdbId === hit.id);
+              const existingSeries = state.series.find(s =>
+                (s.tmdbId && s.tmdbId === hit.id) ||
+                s.title.toLowerCase() === details.title.toLowerCase()
+              );
               if (!existingSeries) {
                 state.series.push({ ...details, id, displayTitle: details.title, selectedSeason: null, startDate: "", endDate: "", watched: false });
               }
@@ -1232,7 +1314,6 @@
       document.getElementById("bulkImportText").value = "";
     }
 
-    // --- RENDERELÉS ---
     function renderAll() {
       renderStats();
       renderGenrePills();
@@ -1312,9 +1393,9 @@
     }
 
     function renderSeriesGrid() {
-      const showWatched = document.getElementById("filterSeriesWatched").checked;
+      const watchedOnly = document.getElementById("filterSeriesWatchedOnly").checked;
       let list = state.series;
-      if (!showWatched) list = list.filter(s => !s.watched);
+      if (watchedOnly) list = list.filter(s => s.watched);
 
       document.getElementById("seriesGrid").innerHTML = list.map(s => {
         const poster = s.posterPath ? `https://image.tmdb.org/t/p/w342${s.posterPath}` : "https://via.placeholder.com/342x513?text=Nincs+Poszter";
@@ -1325,7 +1406,7 @@
           : `${s.episodesCount} epizód`;
 
         return `
-          <div onclick="openDetailModal('series', '${s.id}')" class="bg-gray-900 rounded-2xl overflow-hidden border border-gray-800 card-hover flex flex-col relative cursor-pointer ${s.watched ? 'opacity-60' : ''}">
+          <div onclick="openDetailModal('series', '${s.id}')" class="bg-gray-900 rounded-2xl overflow-hidden border border-gray-800 card-hover flex flex-col relative cursor-pointer ${s.watched ? 'opacity-75' : ''}">
             <span class="absolute top-2 left-2 z-10 bg-black/85 text-purple-300 text-[10px] font-bold px-2 py-0.5 rounded-md">${badgeText}</span>
             ${s.watched ? `<span class="absolute top-2 right-2 z-10 bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">✅</span>` : ""}
 
