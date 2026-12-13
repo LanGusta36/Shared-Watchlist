@@ -133,7 +133,7 @@
     </nav>
   </header>
 
-  <!-- Mobile Bottom Navigation (3 tiszta fül) -->
+  <!-- Mobile Bottom Navigation -->
   <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#090b10]/95 backdrop-blur-lg border-t border-gray-800 grid grid-cols-3 pt-1.5 nav-bottom-safe">
     <button onclick="switchTab('movies')" id="mob-tab-movies" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 text-sky-400 active:scale-95 transition">
       <span class="text-xl leading-none">🎬</span>
@@ -206,17 +206,20 @@
       <div id="seriesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4"></div>
     </section>
 
-    <!-- VIEW 3: BULK IMPORT -->
+    <!-- VIEW 3: BULK IMPORT (AUTOMATIKUS MŰFAJ-BESOROLÁSSAL) -->
     <section id="view-import" class="hidden max-w-3xl mx-auto space-y-4">
       <div class="bg-gray-900 border border-gray-800 rounded-2xl p-4 sm:p-6 space-y-4">
         <h3 class="text-base sm:text-lg font-bold text-white">📥 Google Sheets lista gyors importálása</h3>
         <p class="text-xs text-gray-400 leading-relaxed">
-          Másold ki a táblázatból egy adott műfaj filmjeit (soronként egy címet — ha a játékidő is benne van a sor végén, pl. <code class="text-sky-400">Bright 117</code>, az app automatikusan levágja a számot és letölti a posztert, hosszát és a szereplőket).
+          Másold be a táblázatból a filmcímeket soronként (akár az összes oszlopot vegyesen — ha a játékidő is ott van a sor végén, pl. <code class="text-sky-400">Bright 117</code>, az app automatikusan levágja a számot, letölti az adatokat és magától besorolja a megfelelő műfajokba).
         </p>
 
         <div>
-          <label class="block text-xs text-gray-400 mb-1">Melyik kategóriába kerüljenek?</label>
-          <select id="importTargetSelect" class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[44px] text-base sm:text-sm text-white"></select>
+          <label class="block text-xs text-gray-400 mb-1">Mit importálsz most?</label>
+          <select id="importTargetSelect" class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[44px] text-base sm:text-sm text-white">
+            <option value="movie">🎬 Filmek (automatikus műfaj-besorolással)</option>
+            <option value="series">📺 Sorozatok</option>
+          </select>
         </div>
 
         <div>
@@ -243,7 +246,7 @@
       </div>
 
       <div class="p-4 space-y-4 overflow-y-auto">
-        <!-- 3 keresési mód: Egyedi film, Teljes széria (pl. Fűrész összes része), Sorozat -->
+        <!-- 3 keresési mód: Egyedi film, Teljes széria, Sorozat -->
         <div class="grid grid-cols-3 bg-gray-950 p-1 rounded-xl border border-gray-800 text-xs font-semibold">
           <button onclick="setAddType('movie')" id="addType-movie" class="py-2 rounded-lg bg-sky-500 text-gray-950 cursor-pointer">🎬 Film</button>
           <button onclick="setAddType('collection')" id="addType-collection" class="py-2 rounded-lg text-gray-400 cursor-pointer">🎞️ Teljes széria</button>
@@ -370,7 +373,6 @@
 
     window.addEventListener("DOMContentLoaded", async () => {
       loadConfig();
-      populateImportOptions();
       if (state.activeTab && ["movies", "series", "import"].includes(state.activeTab)) {
         switchTab(state.activeTab, false);
       }
@@ -826,13 +828,7 @@
       openDetailModal("movie", pick.id);
     }
 
-    // --- TÖMEGES IMPORT ---
-    function populateImportOptions() {
-      const sel = document.getElementById("importTargetSelect");
-      sel.innerHTML = GENRES.map(g => `<option value="movie:${g}">🎬 Film – ${g}</option>`).join("")
-        + `<option value="series">📺 Sorozat</option>`;
-    }
-
+    // --- TÖMEGES IMPORT (AUTOMATIKUS MŰFAJ-BESOROLÁSSAL) ---
     async function runBulkImport() {
       if (!config.tmdbKey) {
         alert("Add meg a TMDB API kulcsot a Beállításokban!");
@@ -841,19 +837,17 @@
       const raw = document.getElementById("bulkImportText").value.trim();
       if (!raw) return;
 
-      const targetVal = document.getElementById("importTargetSelect").value;
+      const type = document.getElementById("importTargetSelect").value;
       const lines = raw.split("\n").map(l => l.trim()).filter(Boolean);
 
       const btn = document.getElementById("bulkImportBtn");
       const log = document.getElementById("importLog");
       btn.disabled = true;
-      btn.textContent = "⏳ Importálás...";
+      btn.textContent = "⏳ Importálás és besorolás...";
       log.innerHTML = "";
 
       for (const line of lines) {
         const cleanTitle = line.replace(/\s+\d{2,3}$/, "").trim();
-        const type = targetVal.startsWith("movie:") ? "movie" : "series";
-        const genre = targetVal.startsWith("movie:") ? targetVal.split(":")[1] : null;
         const endpoint = type === "series" ? "tv" : "movie";
 
         try {
@@ -872,16 +866,23 @@
             const id = "wl_" + Date.now() + "_" + Math.floor(Math.random() * 99999);
 
             if (type === "movie") {
+              const autoGenres = details.genres && details.genres.length > 0 ? details.genres : ["Dráma"];
               const existing = state.movies.find(m => m.tmdbId === hit.id);
               if (existing) {
-                if (!existing.genres.includes(genre)) existing.genres.push(genre);
+                autoGenres.forEach(g => {
+                  if (!existing.genres.includes(g)) existing.genres.push(g);
+                });
               } else {
-                state.movies.push({ ...details, id, genres: [genre], watched: false });
+                state.movies.push({ ...details, id, genres: autoGenres, watched: false });
               }
+              log.innerHTML += `<div class="text-emerald-400">✅ <b>${details.title}</b> ${details.runtime ? `(${details.runtime} perc)` : ""} <span class="text-sky-300 text-[11px]">→ [${autoGenres.join(", ")}]</span></div>`;
             } else {
-              state.series.push({ ...details, id, watched: false });
+              const existingSeries = state.series.find(s => s.tmdbId === hit.id);
+              if (!existingSeries) {
+                state.series.push({ ...details, id, watched: false });
+              }
+              log.innerHTML += `<div class="text-emerald-400">✅ <b>${details.title}</b> (${details.seasonsCount} évad)</div>`;
             }
-            log.innerHTML += `<div class="text-emerald-400">✅ <b>${details.title}</b> ${details.runtime ? `(${details.runtime} perc)` : ""}</div>`;
           } else {
             log.innerHTML += `<div class="text-amber-400">⚠️ Nem található: ${cleanTitle}</div>`;
           }
