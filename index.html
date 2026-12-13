@@ -190,7 +190,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-gray-900/75 p-3.5 rounded-2xl border border-gray-800/80">
         <div>
           <h2 class="text-sm sm:text-base font-bold text-white">📺 Megnézendő Sorozatok</h2>
-          <p class="text-xs text-gray-400">Évadok, epizódok száma, szereplők és leírás.</p>
+          <p class="text-xs text-gray-400">Kiválasztott évadok, kezdési és befejezési dátumok, szereplők.</p>
         </div>
         <div class="flex items-center gap-2">
           <label class="flex items-center gap-1.5 text-xs font-medium text-emerald-400 cursor-pointer bg-emerald-950/30 border border-emerald-900/40 px-3 min-h-[40px] rounded-xl">
@@ -254,7 +254,7 @@
         </div>
 
         <p id="addTypeHint" class="text-[11px] text-gray-400 hidden">
-          💡 Írd be a széria nevét (pl. <b>Fűrész</b>, <b>Harry Potter</b>, <b>Sikoly</b>), és az összes részét egyszerre hozzáadja a filmekhez!
+          💡 Írd be a széria nevét (pl. <b>Fűrész</b>, <b>Shop-stop</b> / <b>Clerks</b>, <b>Sikoly</b>), és egyben hozzáadhatod a részeket a filmekhez!
         </p>
 
         <div class="flex gap-2">
@@ -267,28 +267,30 @@
         <div id="tmdbSearchResults" class="space-y-2.5">
           <p class="text-xs text-gray-500 text-center py-6">Keress rá a filmre, szériára vagy sorozatra...</p>
         </div>
+
+        <!-- Kézi felvétel (ha a keresőben nem jön elő) -->
         <details class="bg-gray-950/80 border border-gray-800 rounded-2xl p-3 text-xs">
-  <summary class="text-gray-400 hover:text-sky-300 font-semibold cursor-pointer">✍️ Kézi felvétel (ha nincs találat a keresőben)</summary>
-  <div class="mt-3 space-y-2.5">
-    <input type="text" id="manualTitleInput" placeholder="Cím (pl. Ritka film címe)" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
-    <div class="grid grid-cols-2 gap-2">
-      <input type="number" id="manualYearInput" placeholder="Év (pl. 2024)" class="bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
-      <input type="number" id="manualRuntimeInput" placeholder="Hossz percben (pl. 105)" class="bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
-    </div>
-    <select id="manualGenreSelect" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
-      <option value="Akció">Akció</option>
-      <option value="Animációs film">Animációs film</option>
-      <option value="Dráma">Dráma</option>
-      <option value="Horror">Horror</option>
-      <option value="Romantikus">Romantikus</option>
-      <option value="Vígjáték">Vígjáték</option>
-      <option value="Western">Western</option>
-    </select>
-    <button onclick="addManualItem()" class="w-full bg-gray-800 hover:bg-gray-700 text-sky-300 font-bold min-h-[40px] rounded-xl border border-sky-500/30 cursor-pointer">
-      + Mentés kézzel
-    </button>
-  </div>
-</details>
+          <summary class="text-gray-400 hover:text-sky-300 font-semibold cursor-pointer">✍️ Kézi felvétel (ha nincs találat a keresőben)</summary>
+          <div class="mt-3 space-y-2.5">
+            <input type="text" id="manualTitleInput" placeholder="Cím (pl. Ritka film vagy sorozat címe)" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
+            <div class="grid grid-cols-2 gap-2">
+              <input type="number" id="manualYearInput" placeholder="Év (pl. 2024)" class="bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
+              <input type="number" id="manualRuntimeInput" placeholder="Hossz percben (pl. 105)" class="bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
+            </div>
+            <select id="manualGenreSelect" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
+              <option value="Akció">Akció</option>
+              <option value="Animációs film">Animációs film</option>
+              <option value="Dráma">Dráma</option>
+              <option value="Horror">Horror</option>
+              <option value="Romantikus">Romantikus</option>
+              <option value="Vígjáték">Vígjáték</option>
+              <option value="Western">Western</option>
+            </select>
+            <button onclick="addManualItem()" class="w-full bg-gray-800 hover:bg-gray-700 text-sky-300 font-bold min-h-[40px] rounded-xl border border-sky-500/30 cursor-pointer">
+              + Mentés kézzel
+            </button>
+          </div>
+        </details>
 
         <!-- Confirmation Form -->
         <div id="selectedItemForm" class="hidden bg-gray-950 border border-sky-500/40 rounded-2xl p-4 space-y-4">
@@ -306,6 +308,12 @@
             <div id="selGenreCheckboxes" class="flex flex-wrap gap-2"></div>
           </div>
 
+          <div id="selectedSeriesSeasonWrap" class="hidden">
+            <label class="block text-xs text-gray-400 mb-1">Melyik évadot nézitek?</label>
+            <select id="selSeriesSeasonSelect" onchange="onSeriesSeasonChange()" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[42px] text-sm text-white focus:outline-none focus:border-purple-400">
+            </select>
+          </div>
+
           <button onclick="confirmAddItem()" id="confirmAddBtn" class="w-full bg-gradient-to-r from-sky-400 to-indigo-500 active:scale-95 text-gray-950 font-bold min-h-[46px] rounded-xl text-sm transition cursor-pointer">
             ✅ Mentés a Watchlistbe
           </button>
@@ -314,7 +322,7 @@
     </div>
   </div>
 
-  <!-- DETAIL MODAL (FILM / SOROZAT RÉSZLETES ADATLAPJA) -->
+  <!-- DETAIL / RANDOM MODAL -->
   <div id="detailModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-gray-900 border-t sm:border border-gray-700 rounded-t-3xl sm:rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden modal-bottom-safe">
       <div id="detailModalContent" class="overflow-y-auto"></div>
@@ -335,7 +343,7 @@
           <input type="password" id="cfgTmdbKey" placeholder="pl. a1b2c3d4e5..." class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[42px] text-base sm:text-xs text-white">
         </div>
         <div>
-          <label class="block text-gray-300 font-medium mb-1">JSONBin.io Bin ID (Watchlist Bin)</label>
+          <label class="block text-gray-300 font-medium mb-1">JSONBin.io Bin ID (Külön új Watchlist Bin!)</label>
           <input type="text" id="cfgBinId" placeholder="pl. 675c8a1e..." class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[42px] text-base sm:text-xs text-white">
         </div>
         <div>
@@ -578,6 +586,7 @@
       });
       document.getElementById("addTypeHint").style.display = t === "collection" ? "block" : "none";
       document.getElementById("selMovieGenresWrapper").style.display = t !== "series" ? "block" : "none";
+      document.getElementById("selectedSeriesSeasonWrap").classList.add("hidden");
       document.getElementById("selectedItemForm").classList.add("hidden");
     }
 
@@ -591,6 +600,7 @@
 
       const resultsDiv = document.getElementById("tmdbSearchResults");
       resultsDiv.innerHTML = `<p class="text-xs text-sky-400 text-center py-4">Keresés...</p>`;
+      document.getElementById("selectedItemForm").classList.add("hidden");
 
       const endpoint = state.addType === "collection" ? "collection" : state.addType === "series" ? "tv" : "movie";
       let res = await fetch(`https://api.themoviedb.org/3/search/${endpoint}?api_key=${config.tmdbKey}&query=${encodeURIComponent(q)}&language=hu-HU`);
@@ -603,8 +613,25 @@
         results = dataEn.results || [];
       }
 
+      // Ha szériát keresel, de nincs külön TMDB collection, filmkereséssel listázza a részeket
+      if (state.addType === "collection" && results.length === 0) {
+        let mRes = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${config.tmdbKey}&query=${encodeURIComponent(q)}&language=hu-HU`);
+        let mData = await mRes.json();
+        let mList = mData.results || [];
+        if (mList.length === 0) {
+          let mResEn = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${config.tmdbKey}&query=${encodeURIComponent(q)}&language=en-US`);
+          let mDataEn = await mResEn.json();
+          mList = mDataEn.results || [];
+        }
+
+        if (mList.length > 0) {
+          renderMultiMoviePicker(q, mList);
+          return;
+        }
+      }
+
       if (results.length === 0) {
-        resultsDiv.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">Nincs találat.</p>`;
+        resultsDiv.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">Nincs találat. Kipróbálhatod alább a kézi felvételt is.</p>`;
         return;
       }
 
@@ -626,9 +653,94 @@
       }).join("");
     }
 
+    function renderMultiMoviePicker(queryTitle, moviesList) {
+      const resultsDiv = document.getElementById("tmdbSearchResults");
+      const sorted = [...moviesList].sort((a, b) => (a.release_date || "9999").localeCompare(b.release_date || "9999"));
+
+      resultsDiv.innerHTML = `
+        <div class="bg-gray-950 border border-sky-500/30 rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-sky-300">Talált részek („${queryTitle}”) – pipáld be, amit felvennél:</span>
+            <button type="button" onclick="toggleAllPickerCbs(true)" class="text-[11px] text-gray-300 underline cursor-pointer">Mind</button>
+          </div>
+          <div class="space-y-1.5 max-h-60 overflow-y-auto">
+            ${sorted.map(m => {
+              const yr = (m.release_date || "").split("-")[0] || "";
+              const poster = m.poster_path ? `https://image.tmdb.org/t/p/w92${m.poster_path}` : "https://via.placeholder.com/92x138?text=-";
+              return `
+                <label class="flex items-center gap-2.5 bg-gray-900 border border-gray-800 p-2 rounded-xl cursor-pointer">
+                  <input type="checkbox" checked value="${m.id}" class="picker-movie-cb accent-sky-500 w-4 h-4 shrink-0">
+                  <img src="${poster}" class="w-8 h-12 object-cover rounded shrink-0">
+                  <div class="min-w-0 flex-1">
+                    <div class="text-xs font-semibold text-white truncate">${m.title}</div>
+                    <div class="text-[10px] text-gray-400 truncate">${m.original_title || ""} ${yr ? `• ${yr}` : ""}</div>
+                  </div>
+                </label>
+              `;
+            }).join("")}
+          </div>
+          <button type="button" onclick="prepareSelectedPickerMovies()" class="w-full bg-sky-500 hover:bg-sky-400 text-gray-950 font-bold min-h-[42px] rounded-xl text-xs cursor-pointer">
+            Kijelölt részek előkészítése →
+          </button>
+        </div>
+      `;
+    }
+
+    function toggleAllPickerCbs(checked) {
+      document.querySelectorAll(".picker-movie-cb").forEach(cb => { cb.checked = checked; });
+    }
+
+    async function prepareSelectedPickerMovies() {
+      const ids = Array.from(document.querySelectorAll(".picker-movie-cb:checked")).map(cb => parseInt(cb.value, 10));
+      if (ids.length === 0) {
+        alert("Válassz ki legalább egy részt!");
+        return;
+      }
+
+      const resultsDiv = document.getElementById("tmdbSearchResults");
+      resultsDiv.innerHTML = `<p class="text-xs text-sky-400 text-center py-4">Kijelölt részek betöltése...</p>`;
+
+      const parts = [];
+      for (const id of ids) {
+        const res = await fetch(`https://api.themoviedb.org/3/movie/${id}?api_key=${config.tmdbKey}&language=hu-HU`);
+        const d = await res.json();
+        parts.push(d);
+      }
+
+      state.pendingItem = {
+        isCollection: true,
+        title: document.getElementById("tmdbSearchInput").value.trim(),
+        posterPath: parts[0] ? (parts[0].poster_path || "") : "",
+        parts
+      };
+      resultsDiv.innerHTML = "";
+
+      document.getElementById("selPoster").src = state.pendingItem.posterPath
+        ? `https://image.tmdb.org/t/p/w185${state.pendingItem.posterPath}`
+        : "https://via.placeholder.com/185x278?text=Nincs+Poszter";
+      document.getElementById("selTitle").textContent = `${state.pendingItem.title} (${parts.length} rész)`;
+      document.getElementById("selMeta").textContent = "Kijelölt filmek hozzáadása egyszerre";
+      document.getElementById("selCastPreview").textContent = parts.map(p => p.title).join(" • ");
+      document.getElementById("selectedSeriesSeasonWrap").classList.add("hidden");
+      document.getElementById("selMovieGenresWrapper").style.display = "block";
+
+      const firstGenres = parts[0] ? [...new Set((parts[0].genres || []).map(g => TMDB_GENRE_MAP[g.id]).filter(Boolean))] : ["Vígjáték"];
+      if (firstGenres.length === 0) firstGenres.push("Vígjáték");
+
+      document.getElementById("selGenreCheckboxes").innerHTML = GENRES.map(g => `
+        <label class="flex items-center gap-2 bg-gray-900 border border-gray-700 px-3 py-2 rounded-xl text-xs cursor-pointer">
+          <input type="checkbox" value="${g}" ${firstGenres.includes(g) ? "checked" : ""} class="sel-genre-cb accent-sky-500 w-4 h-4">
+          ${g}
+        </label>
+      `).join("");
+
+      document.getElementById("confirmAddBtn").textContent = `✅ Mind a ${parts.length} film hozzáadása`;
+      document.getElementById("selectedItemForm").classList.remove("hidden");
+    }
+
     async function prepareSelectedItem(tmdbId) {
       const resultsDiv = document.getElementById("tmdbSearchResults");
-      resultsDiv.innerHTML = `<p class="text-xs text-sky-400 text-center py-4">Adatok betöltése...</p>`;
+      resultsDiv.innerHTML = `<p class="text-xs text-sky-400 text-center py-4">Adatok (hossz, szereplők, évadok) betöltése...</p>`;
 
       if (state.addType === "collection") {
         let res = await fetch(`https://api.themoviedb.org/3/collection/${tmdbId}?api_key=${config.tmdbKey}&language=hu-HU`);
@@ -649,6 +761,8 @@
         document.getElementById("selTitle").textContent = col.name;
         document.getElementById("selMeta").textContent = `${parts.length} film hozzáadása egyszerre`;
         document.getElementById("selCastPreview").textContent = parts.map(p => p.title).join(" • ");
+        document.getElementById("selectedSeriesSeasonWrap").classList.add("hidden");
+        document.getElementById("selMovieGenresWrapper").style.display = "block";
 
         const firstGenres = parts[0] ? [...new Set((parts[0].genre_ids || []).map(id => TMDB_GENRE_MAP[id]).filter(Boolean))] : ["Akció"];
         if (firstGenres.length === 0) firstGenres.push("Horror");
@@ -673,7 +787,10 @@
         : "https://via.placeholder.com/185x278?text=Nincs+Poszter";
       document.getElementById("selTitle").textContent = details.title;
 
+      const seasonWrap = document.getElementById("selectedSeriesSeasonWrap");
       if (state.addType === "movie") {
+        seasonWrap.classList.add("hidden");
+        document.getElementById("selMovieGenresWrapper").style.display = "block";
         document.getElementById("selMeta").textContent = `${details.releaseYear} • ${details.runtime ? details.runtime + " perc" : "Ismeretlen hossz"} • ⭐ ${details.voteAverage}`;
         document.getElementById("selCastPreview").textContent = details.cast.length ? `Szereplők: ${details.cast.join(", ")}` : "";
         document.getElementById("selGenreCheckboxes").innerHTML = GENRES.map(g => `
@@ -683,12 +800,37 @@
           </label>
         `).join("");
       } else {
+        document.getElementById("selMovieGenresWrapper").style.display = "none";
+        seasonWrap.classList.remove("hidden");
+
+        const tvRes = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}?api_key=${config.tmdbKey}&language=hu-HU`);
+        const tvData = await tvRes.json();
+        const seasons = (tvData.seasons || []).filter(s => s.season_number > 0);
+        state.pendingItem.availableSeasons = seasons;
+
+        const seasonSel = document.getElementById("selSeriesSeasonSelect");
+        seasonSel.innerHTML = `<option value="all">Összes évad (${details.seasonsCount} évad • ${details.episodesCount} rész)</option>` +
+          seasons.map(s => `<option value="${s.season_number}">${s.season_number}. évad (${s.episode_count || "?"} rész)</option>`).join("");
+
         document.getElementById("selMeta").textContent = `${details.releaseYear} • ${details.seasonsCount} évad (${details.episodesCount} rész) • ⭐ ${details.voteAverage}`;
         document.getElementById("selCastPreview").textContent = details.cast.length ? `Szereplők: ${details.cast.join(", ")}` : "";
       }
 
       document.getElementById("confirmAddBtn").textContent = "✅ Mentés a Watchlistbe";
       document.getElementById("selectedItemForm").classList.remove("hidden");
+    }
+
+    function onSeriesSeasonChange() {
+      if (!state.pendingItem) return;
+      const val = document.getElementById("selSeriesSeasonSelect").value;
+      if (val === "all") {
+        document.getElementById("selMeta").textContent = `${state.pendingItem.releaseYear} • ${state.pendingItem.seasonsCount} évad (${state.pendingItem.episodesCount} rész) • ⭐ ${state.pendingItem.voteAverage}`;
+      } else {
+        const sNum = parseInt(val, 10);
+        const sObj = (state.pendingItem.availableSeasons || []).find(s => s.season_number === sNum);
+        const epText = sObj && sObj.episode_count ? `${sObj.episode_count} rész` : "";
+        document.getElementById("selMeta").textContent = `${sNum}. évad ${epText ? "• " + epText : ""} • ⭐ ${state.pendingItem.voteAverage}`;
+      }
     }
 
     async function confirmAddItem() {
@@ -736,9 +878,19 @@
         });
         switchTab("movies", false);
       } else {
+        const seasonVal = document.getElementById("selSeriesSeasonSelect").value;
+        const selectedSeason = seasonVal === "all" ? null : parseInt(seasonVal, 10);
+        const sObj = selectedSeason ? (state.pendingItem.availableSeasons || []).find(s => s.season_number === selectedSeason) : null;
+
         state.series.unshift({
           ...state.pendingItem,
           id,
+          selectedSeason,
+          displayTitle: selectedSeason ? `${state.pendingItem.title} – ${selectedSeason}. évad` : state.pendingItem.title,
+          seasonsCount: selectedSeason ? 1 : state.pendingItem.seasonsCount,
+          episodesCount: (selectedSeason && sObj && sObj.episode_count) ? sObj.episode_count : state.pendingItem.episodesCount,
+          startDate: "",
+          endDate: "",
           watched: false
         });
         switchTab("series", false);
@@ -747,62 +899,80 @@
       closeModal("addModal");
       await saveData();
     }
+
     async function addManualItem() {
-  const title = document.getElementById("manualTitleInput").value.trim();
-  if (!title) {
-    alert("Add meg a címet!");
-    return;
-  }
-  const releaseYear = document.getElementById("manualYearInput").value.trim();
-  const runtime = parseInt(document.getElementById("manualRuntimeInput").value, 10) || 0;
-  const genre = document.getElementById("manualGenreSelect").value;
-  const id = "wl_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      const title = document.getElementById("manualTitleInput").value.trim();
+      if (!title) {
+        alert("Add meg a címet!");
+        return;
+      }
+      const releaseYear = document.getElementById("manualYearInput").value.trim();
+      const runtime = parseInt(document.getElementById("manualRuntimeInput").value, 10) || 0;
+      const genre = document.getElementById("manualGenreSelect").value;
+      const id = "wl_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
 
-  if (state.addType === "series") {
-    state.series.unshift({
-      id,
-      tmdbId: null,
-      title,
-      originalTitle: title,
-      releaseYear,
-      runtime: 0,
-      seasonsCount: 1,
-      episodesCount: runtime || 0,
-      posterPath: "",
-      backdropPath: "",
-      voteAverage: 0,
-      overview: "",
-      cast: [],
-      director: "",
-      watched: false
-    });
-    switchTab("series", false);
-  } else {
-    state.movies.unshift({
-      id,
-      tmdbId: null,
-      title,
-      originalTitle: title,
-      releaseYear,
-      runtime,
-      posterPath: "",
-      backdropPath: "",
-      voteAverage: 0,
-      overview: "",
-      cast: [],
-      director: "",
-      genres: [genre],
-      watched: false
-    });
-    switchTab("movies", false);
-  }
+      if (state.addType === "series") {
+        state.series.unshift({
+          id,
+          tmdbId: null,
+          title,
+          displayTitle: title,
+          originalTitle: title,
+          releaseYear,
+          runtime: 0,
+          seasonsCount: 1,
+          episodesCount: runtime || 0,
+          posterPath: "",
+          backdropPath: "",
+          voteAverage: 0,
+          overview: "",
+          cast: [],
+          director: "",
+          startDate: "",
+          endDate: "",
+          watched: false
+        });
+        switchTab("series", false);
+      } else {
+        state.movies.unshift({
+          id,
+          tmdbId: null,
+          title,
+          originalTitle: title,
+          releaseYear,
+          runtime,
+          posterPath: "",
+          backdropPath: "",
+          voteAverage: 0,
+          overview: "",
+          cast: [],
+          director: "",
+          genres: [genre],
+          watched: false
+        });
+        switchTab("movies", false);
+      }
 
-  document.getElementById("manualTitleInput").value = "";
-  document.getElementById("manualYearInput").value = "";
-  document.getElementById("manualRuntimeInput").value = "";
-  closeModal("addModal");
-  await saveData();
-}
+      document.getElementById("manualTitleInput").value = "";
+      document.getElementById("manualYearInput").value = "";
+      document.getElementById("manualRuntimeInput").value = "";
+      closeModal("addModal");
+      await saveData();
+    }
+
+    // --- SOROZAT DÁTUMOK ---
+    async function updateSeriesDates(id) {
+      const s = state.series.find(x => x.id === id);
+      if (!s) return;
+      const startVal = document.getElementById(`seriesStart_${id}`)?.value || "";
+      const endVal = document.getElementById(`seriesEnd_${id}`)?.value || "";
+      s.startDate = startVal;
+      s.endDate = endVal;
+      if (endVal && !s.watched) {
+        s.watched = true;
+      }
+      await saveData();
+    }
 
     // --- RÉSZLETES ADATLAP ---
     function openDetailModal(type, id) {
@@ -812,6 +982,23 @@
 
       const backdrop = item.backdropPath ? `https://image.tmdb.org/t/p/w780${item.backdropPath}` : "";
       const poster = item.posterPath ? `https://image.tmdb.org/t/p/w342${item.posterPath}` : "https://via.placeholder.com/342x513?text=Nincs+Poszter";
+      const titleText = item.displayTitle || item.title;
+
+      const datesHtml = type === "series" ? `
+        <div class="bg-gray-950 p-3 rounded-xl border border-gray-800 space-y-2.5 text-xs">
+          <div class="font-semibold text-purple-300">📅 Sorozat követése (kezdet & befejezés)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Kezdés dátuma</label>
+              <input type="date" id="seriesStart_${item.id}" value="${item.startDate || ""}" onchange="updateSeriesDates('${item.id}')" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[38px] text-white">
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Befejezés dátuma</label>
+              <input type="date" id="seriesEnd_${item.id}" value="${item.endDate || ""}" onchange="updateSeriesDates('${item.id}')" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[38px] text-white">
+            </div>
+          </div>
+        </div>
+      ` : "";
 
       document.getElementById("detailModalContent").innerHTML = `
         <div class="relative">
@@ -823,7 +1010,7 @@
           <div class="flex gap-4 items-end">
             <img src="${poster}" class="w-24 h-36 object-cover rounded-2xl border-2 border-gray-800 shadow-xl shrink-0 bg-gray-800">
             <div class="min-w-0 pb-1">
-              <h3 class="text-lg sm:text-xl font-extrabold text-white leading-snug">${item.title}</h3>
+              <h3 class="text-lg sm:text-xl font-extrabold text-white leading-snug">${titleText}</h3>
               <p class="text-xs text-gray-400 mt-0.5">${item.releaseYear || ""} ${item.genres ? "• " + item.genres.join(", ") : ""}</p>
             </div>
           </div>
@@ -842,6 +1029,8 @@
               <div class="font-bold text-white mt-0.5 truncate">${item.director || "Nincs adat"}</div>
             </div>
           </div>
+
+          ${datesHtml}
 
           ${item.cast && item.cast.length ? `
             <div class="bg-gray-950 p-3 rounded-xl border border-gray-800 text-xs">
@@ -888,22 +1077,67 @@
       await saveData();
     }
 
+    // --- MŰFAJONKÉNT 1 SORSOLT FILM ---
     function pickRandomWatch() {
-      let pool = state.movies.filter(m => !m.watched);
-      if (state.selectedGenre !== "Összes") {
-        pool = pool.filter(m => m.genres.includes(state.selectedGenre));
-      }
       const maxRt = parseInt(document.getElementById("filterMaxRuntime").value, 10);
-      if (maxRt > 0) {
-        pool = pool.filter(m => m.runtime > 0 && m.runtime <= maxRt);
-      }
+      const unwatched = state.movies.filter(m => {
+        if (m.watched) return false;
+        if (maxRt > 0 && (!m.runtime || m.runtime > maxRt)) return false;
+        return true;
+      });
 
-      if (pool.length === 0) {
-        alert("Nincs a szűrőknek megfelelő megnézetlen film!");
+      const picks = [];
+      GENRES.forEach(genre => {
+        const pool = unwatched.filter(m => (m.genres || []).includes(genre));
+        if (pool.length > 0) {
+          const chosen = pool[Math.floor(Math.random() * pool.length)];
+          picks.push({ genre, movie: chosen });
+        }
+      });
+
+      if (picks.length === 0) {
+        alert("Nincs a feltételeknek megfelelő megnézetlen film egyik műfajban sem!");
         return;
       }
-      const pick = pool[Math.floor(Math.random() * pool.length)];
-      openDetailModal("movie", pick.id);
+
+      document.getElementById("detailModalContent").innerHTML = `
+        <div class="p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-white">🎲 Műfajonként 1 esti tipp</h3>
+              <p class="text-xs text-gray-400">${maxRt > 0 ? `Max. ${maxRt} perces filmekből sorsolva` : "Minden elérhető műfajból 1-1 jelölt"}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="pickRandomWatch()" class="bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 font-bold text-xs px-3 py-2 rounded-xl cursor-pointer">
+                🔄 Újra
+              </button>
+              <button onclick="closeModal('detailModal')" class="text-gray-400 hover:text-white w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 text-xl leading-none cursor-pointer">&times;</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${picks.map(({ genre, movie }) => {
+              const poster = movie.posterPath
+                ? `https://image.tmdb.org/t/p/w185${movie.posterPath}`
+                : "https://via.placeholder.com/185x278?text=Nincs+Poszter";
+              return `
+                <div onclick="openDetailModal('movie', '${movie.id}')" class="flex items-center gap-3 bg-gray-950 hover:bg-gray-800/80 border border-gray-800 p-2.5 rounded-2xl cursor-pointer transition">
+                  <img src="${poster}" alt="${movie.title}" class="w-12 h-18 object-cover rounded-xl bg-gray-800 shrink-0">
+                  <div class="min-w-0 flex-1">
+                    <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-sky-400 bg-sky-950/60 border border-sky-800/50 px-2 py-0.5 rounded-md">${genre}</span>
+                    <div class="text-xs sm:text-sm font-bold text-white truncate mt-1">${movie.title}</div>
+                    <div class="text-[11px] text-gray-400 mt-0.5">
+                      ${movie.releaseYear ? movie.releaseYear + " • " : ""}${movie.runtime ? `⏱️ ${movie.runtime} perc` : "Hossz ismeretlen"}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+
+      openModal("detailModal");
     }
 
     // --- TÖMEGES IMPORT (AUTOMATIKUS MŰFAJ-BESOROLÁSSAL) ---
@@ -957,7 +1191,7 @@
             } else {
               const existingSeries = state.series.find(s => s.tmdbId === hit.id);
               if (!existingSeries) {
-                state.series.push({ ...details, id, watched: false });
+                state.series.push({ ...details, id, displayTitle: details.title, selectedSeason: null, startDate: "", endDate: "", watched: false });
               }
               log.innerHTML += `<div class="text-emerald-400">✅ <b>${details.title}</b> (${details.seasonsCount} évad)</div>`;
             }
@@ -1061,20 +1295,26 @@
 
       document.getElementById("seriesGrid").innerHTML = list.map(s => {
         const poster = s.posterPath ? `https://image.tmdb.org/t/p/w342${s.posterPath}` : "https://via.placeholder.com/342x513?text=Nincs+Poszter";
+        const titleText = s.displayTitle || s.title;
+        const badgeText = s.selectedSeason ? `${s.selectedSeason}. évad` : `${s.seasonsCount} évad`;
+        const dateLine = (s.startDate || s.endDate)
+          ? `${s.startDate || "?"} → ${s.endDate || "folyamatban"}`
+          : `${s.episodesCount} epizód`;
+
         return `
-          <div onclick="openDetailModal('series', '${s.id}')" class="bg-gray-900 rounded-2xl overflow-hidden border border-gray-800 card-hover flex flex-col relative cursor-pointer ${s.watched ? 'opacity-50' : ''}">
-            <span class="absolute top-2 left-2 z-10 bg-black/85 text-purple-300 text-[10px] font-bold px-2 py-0.5 rounded-md">${s.seasonsCount} évad</span>
+          <div onclick="openDetailModal('series', '${s.id}')" class="bg-gray-900 rounded-2xl overflow-hidden border border-gray-800 card-hover flex flex-col relative cursor-pointer ${s.watched ? 'opacity-60' : ''}">
+            <span class="absolute top-2 left-2 z-10 bg-black/85 text-purple-300 text-[10px] font-bold px-2 py-0.5 rounded-md">${badgeText}</span>
             ${s.watched ? `<span class="absolute top-2 right-2 z-10 bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">✅</span>` : ""}
 
             <div class="aspect-[2/3] bg-gray-800 overflow-hidden">
-              <img src="${poster}" alt="${s.title}" loading="lazy" class="w-full h-full object-cover">
+              <img src="${poster}" alt="${titleText}" loading="lazy" class="w-full h-full object-cover">
             </div>
 
             <div class="p-2.5 flex-1 flex flex-col justify-between gap-1">
-              <h4 class="font-bold text-xs line-clamp-2 text-white">${s.title}</h4>
-              <div class="flex items-center justify-between text-[10px] text-gray-400">
-                <span>${s.episodesCount} epizód</span>
-                ${s.voteAverage ? `<span class="text-amber-400 font-semibold">⭐ ${s.voteAverage}</span>` : ""}
+              <h4 class="font-bold text-xs line-clamp-2 text-white">${titleText}</h4>
+              <div class="flex items-center justify-between text-[10px] text-gray-400 gap-1">
+                <span class="truncate">${dateLine}</span>
+                ${s.voteAverage ? `<span class="text-amber-400 font-semibold shrink-0">⭐ ${s.voteAverage}</span>` : ""}
               </div>
             </div>
           </div>
