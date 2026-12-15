@@ -164,8 +164,18 @@
         <!-- Genre Pills -->
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="genreFilterPills"></div>
 
-        <!-- Filters & Search -->
+        <!-- Filters, Sorting & Search -->
         <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+          <select id="sortMoviesSelect" onchange="renderAll()" class="bg-gray-950 border border-gray-700 rounded-xl px-2.5 min-h-[40px] text-xs text-sky-300 font-medium focus:outline-none focus:border-sky-400 shrink-0">
+            <option value="added">🕒 Legújabb elöl</option>
+            <option value="rating_desc">⭐ Értékelés szerint</option>
+            <option value="runtime_asc">⏱️ Legrövidebb elöl</option>
+            <option value="runtime_desc">⏱️ Leghosszabb elöl</option>
+            <option value="year_desc">📅 Legújabb év</option>
+            <option value="year_asc">📅 Legrégebbi év</option>
+            <option value="title_asc">🔤 Cím (A–Z)</option>
+          </select>
+
           <select id="filterMaxRuntime" onchange="renderAll()" class="bg-gray-950 border border-gray-700 rounded-xl px-2.5 min-h-[40px] text-xs text-gray-200 focus:outline-none focus:border-sky-400 shrink-0">
             <option value="0">⏱️ Bármilyen hossz</option>
             <option value="100">Max 100 perc</option>
@@ -187,13 +197,21 @@
 
     <!-- VIEW 2: TV SERIES -->
     <section id="view-series" class="hidden space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-gray-900/75 p-3.5 rounded-2xl border border-gray-800/80">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-gray-900/75 p-3.5 rounded-2xl border border-gray-800/80">
         <div>
           <h2 class="text-sm sm:text-base font-bold text-white">📺 Sorozatok</h2>
           <p class="text-xs text-gray-400">Alapból csak a még megnézetlen sorozatok látszanak.</p>
         </div>
-        <div class="flex items-center gap-2">
-          <label class="flex items-center gap-1.5 text-xs font-medium text-emerald-400 cursor-pointer bg-emerald-950/30 border border-emerald-900/40 px-3 min-h-[40px] rounded-xl">
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="sortSeriesSelect" onchange="renderAll()" class="bg-gray-950 border border-gray-700 rounded-xl px-2.5 min-h-[40px] text-xs text-purple-300 font-medium focus:outline-none focus:border-purple-400 shrink-0">
+            <option value="added">🕒 Legújabb elöl</option>
+            <option value="rating_desc">⭐ Értékelés szerint</option>
+            <option value="episodes_asc">📺 Legkevesebb rész</option>
+            <option value="year_desc">📅 Legújabb év</option>
+            <option value="title_asc">🔤 Cím (A–Z)</option>
+          </select>
+
+          <label class="flex items-center gap-1.5 text-xs font-medium text-emerald-400 cursor-pointer bg-emerald-950/30 border border-emerald-900/40 px-3 min-h-[40px] rounded-xl shrink-0">
             <input type="checkbox" id="filterSeriesWatchedOnly" onchange="renderAll()" class="accent-emerald-500 w-4 h-4 rounded">
             <span>✅ Csak megnézettek</span>
           </label>
@@ -887,9 +905,41 @@
       await pushToCloud(payload);
     }
 
+    function pickBestYouTubeTrailer(videosList = []) {
+      const yt = (videosList || []).filter(v => v.site === "YouTube" && v.key);
+      if (yt.length === 0) return null;
+
+      const huTrailer = yt.find(v => v.type === "Trailer" && v.iso_639_1 === "hu");
+      if (huTrailer) return huTrailer.key;
+
+      const enTrailer = yt.find(v => v.type === "Trailer" && v.iso_639_1 === "en");
+      if (enTrailer) return enTrailer.key;
+
+      const anyTrailer = yt.find(v => v.type === "Trailer");
+      if (anyTrailer) return anyTrailer.key;
+
+      const anyTeaser = yt.find(v => v.type === "Teaser");
+      if (anyTeaser) return anyTeaser.key;
+
+      return yt[0].key;
+    }
+
+    async function fetchTMDBTrailerKey(tmdbId, type) {
+      if (!tmdbId || !config.tmdbKey) return null;
+      const endpoint = type === "series" ? "tv" : "movie";
+      try {
+        const res = await fetch(`https://api.themoviedb.org/3/${endpoint}/${tmdbId}/videos?api_key=${config.tmdbKey}&include_video_language=hu,en,null`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        return pickBestYouTubeTrailer(data.results || []);
+      } catch (e) {
+        return null;
+      }
+    }
+
     async function fetchTMDBFullDetails(tmdbId, type) {
       const endpoint = type === "series" ? "tv" : "movie";
-      let res = await fetch(`https://api.themoviedb.org/3/${endpoint}/${tmdbId}?api_key=${config.tmdbKey}&language=hu-HU&append_to_response=credits`);
+      let res = await fetch(`https://api.themoviedb.org/3/${endpoint}/${tmdbId}?api_key=${config.tmdbKey}&language=hu-HU&append_to_response=credits,videos&include_video_language=hu,en,null`);
       let data = await res.json();
 
       if (!data.overview) {
@@ -906,6 +956,8 @@
       const mappedGenres = [...new Set((data.genres || []).map(g => TMDB_GENRE_MAP[g.id]).filter(Boolean))];
       if (mappedGenres.length === 0) mappedGenres.push("Dráma");
 
+      const trailerKey = pickBestYouTubeTrailer((data.videos && data.videos.results) || []);
+
       return {
         tmdbId: data.id,
         collectionId: data.belongs_to_collection ? data.belongs_to_collection.id : null,
@@ -921,7 +973,8 @@
         overview: data.overview || "",
         cast,
         director,
-        genres: mappedGenres
+        genres: mappedGenres,
+        trailerKey
       };
     }
 
@@ -1475,10 +1528,51 @@
       await saveData();
     }
 
+    function toggleTrailerEmbed(videoKey) {
+      const wrap = document.getElementById("trailerEmbedWrap");
+      const btn = document.getElementById("trailerToggleBtn");
+      if (!wrap) return;
+
+      if (wrap.classList.contains("hidden")) {
+        wrap.innerHTML = `
+          <div class="aspect-video w-full rounded-xl overflow-hidden border border-gray-800 bg-black">
+            <iframe
+              class="w-full h-full"
+              src="https://www.youtube-nocookie.com/embed/${videoKey}?autoplay=1&rel=0"
+              title="Előzetes"
+              frameborder="0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <div class="flex justify-end mt-1.5">
+            <a href="https://www.youtube.com/watch?v=${videoKey}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-gray-400 hover:text-sky-300 underline">
+              Megnyitás YouTube-on ↗
+            </a>
+          </div>
+        `;
+        wrap.classList.remove("hidden");
+        if (btn) btn.innerHTML = `🔼 Előzetes elrejtése`;
+      } else {
+        wrap.innerHTML = "";
+        wrap.classList.add("hidden");
+        if (btn) btn.innerHTML = `▶️ Előzetes lejátszása`;
+      }
+    }
+
     function renderDetailHtml(type, item) {
       const backdrop = item.backdropPath ? `https://image.tmdb.org/t/p/w780${item.backdropPath}` : "";
       const poster = item.posterPath ? `https://image.tmdb.org/t/p/w342${item.posterPath}` : "https://via.placeholder.com/342x513?text=Nincs+Poszter";
       const titleText = item.displayTitle || item.title;
+
+      const trailerSection = item.trailerKey ? `
+        <div class="space-y-2">
+          <button id="trailerToggleBtn" type="button" onclick="toggleTrailerEmbed('${item.trailerKey}')" class="w-full min-h-[42px] rounded-xl text-xs font-bold cursor-pointer bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 flex items-center justify-center gap-1.5 transition">
+            ▶️ Előzetes lejátszása
+          </button>
+          <div id="trailerEmbedWrap" class="hidden"></div>
+        </div>
+      ` : "";
 
       const datesHtml = type === "series" ? `
         <div class="bg-gray-950 p-3 rounded-xl border border-gray-800 space-y-2.5 text-xs">
@@ -1551,6 +1645,8 @@
             </div>
           </div>
 
+          ${trailerSection}
+
           ${datesHtml}
 
           ${item.cast && item.cast.length ? `
@@ -1579,7 +1675,10 @@
       document.getElementById("detailModalContent").innerHTML = renderDetailHtml(type, item);
       openModal("detailModal");
 
-      if (item.tmdbId && config.tmdbKey && (!item.overview && (!item.cast || item.cast.length === 0))) {
+      const needsFull = item.tmdbId && config.tmdbKey && (!item.overview && (!item.cast || item.cast.length === 0));
+      const needsTrailer = item.tmdbId && config.tmdbKey && item.trailerKey === undefined;
+
+      if (needsFull) {
         try {
           const full = await fetchTMDBFullDetails(item.tmdbId, type);
           item.originalTitle = full.originalTitle || item.originalTitle || item.title;
@@ -1589,9 +1688,18 @@
           item.backdropPath = full.backdropPath || item.backdropPath || "";
           item.voteAverage = full.voteAverage || item.voteAverage || 0;
           item.releaseYear = full.releaseYear || item.releaseYear || "";
+          item.trailerKey = full.trailerKey;
           if (item.collectionId === undefined) item.collectionId = full.collectionId;
           localStorage.setItem("wl_data", JSON.stringify({ movies: state.movies, series: state.series }));
           if (!document.getElementById("detailModal").classList.contains("hidden")) {
+            document.getElementById("detailModalContent").innerHTML = renderDetailHtml(type, item);
+          }
+        } catch (e) {}
+      } else if (needsTrailer) {
+        try {
+          item.trailerKey = await fetchTMDBTrailerKey(item.tmdbId, type);
+          localStorage.setItem("wl_data", JSON.stringify({ movies: state.movies, series: state.series }));
+          if (!document.getElementById("detailModal").classList.contains("hidden") && item.trailerKey) {
             document.getElementById("detailModalContent").innerHTML = renderDetailHtml(type, item);
           }
         } catch (e) {}
@@ -1841,12 +1949,27 @@
       const showWatched = document.getElementById("filterShowWatched").checked;
       const maxRuntime = parseInt(document.getElementById("filterMaxRuntime").value, 10);
       const q = document.getElementById("searchMoviesInput").value.toLowerCase().trim();
+      const sortMode = document.getElementById("sortMoviesSelect")?.value || "added";
 
-      let list = state.movies;
+      let list = [...state.movies];
       if (!showWatched) list = list.filter(m => !m.watched);
       if (state.selectedGenre !== "Összes") list = list.filter(m => m.genres.includes(state.selectedGenre));
       if (maxRuntime > 0) list = list.filter(m => m.runtime > 0 && m.runtime <= maxRuntime);
       if (q) list = list.filter(m => m.title.toLowerCase().includes(q) || (m.originalTitle || "").toLowerCase().includes(q));
+
+      if (sortMode === "rating_desc") {
+        list.sort((a, b) => (b.voteAverage || 0) - (a.voteAverage || 0));
+      } else if (sortMode === "runtime_asc") {
+        list.sort((a, b) => (a.runtime || 9999) - (b.runtime || 9999));
+      } else if (sortMode === "runtime_desc") {
+        list.sort((a, b) => (b.runtime || 0) - (a.runtime || 0));
+      } else if (sortMode === "year_desc") {
+        list.sort((a, b) => (parseInt(b.releaseYear, 10) || 0) - (parseInt(a.releaseYear, 10) || 0));
+      } else if (sortMode === "year_asc") {
+        list.sort((a, b) => (parseInt(a.releaseYear, 10) || 9999) - (parseInt(b.releaseYear, 10) || 9999));
+      } else if (sortMode === "title_asc") {
+        list.sort((a, b) => (a.title || "").localeCompare(b.title || "", "hu"));
+      }
 
       const addMovieCard = `
         <button type="button" onclick="openAddModal('movie')" class="group bg-[#0e1118] hover:bg-[#131824] rounded-2xl border-2 border-dashed border-gray-800 hover:border-sky-500/50 card-hover flex flex-col items-center justify-center p-4 min-h-[240px] text-center cursor-pointer transition">
@@ -1885,9 +2008,22 @@
 
     function renderSeriesGrid() {
       const watchedOnly = document.getElementById("filterSeriesWatchedOnly").checked;
-      const list = watchedOnly
+      const sortMode = document.getElementById("sortSeriesSelect")?.value || "added";
+
+      let list = watchedOnly
         ? state.series.filter(s => s.watched)
         : state.series.filter(s => !s.watched);
+
+      list = [...list];
+      if (sortMode === "rating_desc") {
+        list.sort((a, b) => (b.voteAverage || 0) - (a.voteAverage || 0));
+      } else if (sortMode === "episodes_asc") {
+        list.sort((a, b) => (a.episodesCount || 9999) - (b.episodesCount || 9999));
+      } else if (sortMode === "year_desc") {
+        list.sort((a, b) => (parseInt(b.releaseYear, 10) || 0) - (parseInt(a.releaseYear, 10) || 0));
+      } else if (sortMode === "title_asc") {
+        list.sort((a, b) => (a.displayTitle || a.title || "").localeCompare(b.displayTitle || b.title || "", "hu"));
+      }
 
       const addSeriesCard = `
         <button type="button" onclick="openAddModal('series')" class="group bg-[#0e1118] hover:bg-[#151224] rounded-2xl border-2 border-dashed border-gray-800 hover:border-purple-500/50 card-hover flex flex-col items-center justify-center p-4 min-h-[250px] text-center cursor-pointer transition">
@@ -1952,7 +2088,12 @@
     }
 
     function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
-    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+      if (id === "detailModal") {
+        document.getElementById("detailModalContent").innerHTML = "";
+      }
+    }
     function showBanner(msg) {
       const b = document.getElementById("statusBanner");
       b.textContent = msg;
