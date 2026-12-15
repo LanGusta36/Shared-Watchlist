@@ -37,6 +37,15 @@
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
+    .masked-secret {
+      -webkit-text-security: disc;
+      text-security: disc;
+    }
+    input[type="search"]::-webkit-search-cancel-button,
+    input[type="search"]::-webkit-search-decoration {
+      -webkit-appearance: none;
+      appearance: none;
+    }
     .card-hover {
       transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
@@ -94,26 +103,26 @@
           </div>
         </div>
 
-        <button onclick="openModal('settingsModal')" title="Beállítások" class="sm:hidden bg-gray-800/90 active:scale-95 text-gray-300 min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl transition cursor-pointer shrink-0">
+        <button type="button" onclick="openModal('settingsModal')" title="Beállítások" class="sm:hidden bg-gray-800/90 active:scale-95 text-gray-300 min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl transition cursor-pointer shrink-0">
           ⚙️
         </button>
       </div>
 
       <!-- Action Buttons -->
       <div class="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto overflow-x-auto no-scrollbar">
-        <button onclick="manualSave()" title="Mentés felhőbe és helyben" class="bg-emerald-500/20 border border-emerald-500/40 active:scale-95 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold min-h-[38px] px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0">
+        <button type="button" onclick="manualSave()" title="Mentés felhőbe és helyben" class="bg-emerald-500/20 border border-emerald-500/40 active:scale-95 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold min-h-[38px] px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0">
           💾 <span>Mentés</span>
         </button>
 
-        <button onclick="manualRefresh()" title="Szinkronizálás és összefésülés" class="bg-gray-800/90 active:scale-95 hover:bg-gray-700 text-gray-200 text-xs font-medium min-h-[38px] px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0">
+        <button type="button" onclick="manualRefresh()" title="Szinkronizálás és összefésülés" class="bg-gray-800/90 active:scale-95 hover:bg-gray-700 text-gray-200 text-xs font-medium min-h-[38px] px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0">
           🔄 <span>Szinkron</span>
         </button>
 
-        <button id="randomWatchBtn" onclick="pickRandomWatch()" class="flex-1 sm:flex-initial bg-indigo-500/20 border border-indigo-500/40 active:scale-95 hover:bg-indigo-500/30 text-indigo-300 font-semibold text-xs min-h-[38px] px-3.5 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0">
+        <button type="button" id="randomWatchBtn" onclick="pickRandomWatch()" class="flex-1 sm:flex-initial bg-indigo-500/20 border border-indigo-500/40 active:scale-95 hover:bg-indigo-500/30 text-indigo-300 font-semibold text-xs min-h-[38px] px-3.5 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0">
           🎲 <span>Mit nézzünk?</span>
         </button>
 
-        <button onclick="openModal('settingsModal')" title="Beállítások" class="hidden sm:flex bg-gray-800/90 active:scale-95 hover:bg-gray-700 text-gray-300 min-h-[38px] min-w-[38px] items-center justify-center rounded-xl transition cursor-pointer shrink-0">
+        <button type="button" onclick="openModal('settingsModal')" title="Beállítások" class="hidden sm:flex bg-gray-800/90 active:scale-95 hover:bg-gray-700 text-gray-300 min-h-[38px] min-w-[38px] items-center justify-center rounded-xl transition cursor-pointer shrink-0">
           ⚙️
         </button>
       </div>
@@ -121,13 +130,13 @@
 
     <!-- Desktop Navigation -->
     <nav class="hidden md:flex max-w-7xl mx-auto px-4 gap-6 text-sm font-medium border-t border-gray-800/60">
-      <button onclick="switchTab('movies')" id="tab-movies" class="tab-btn py-3 border-b-2 border-sky-400 text-sky-400 whitespace-nowrap cursor-pointer">
+      <button type="button" onclick="switchTab('movies')" id="tab-movies" class="tab-btn py-3 border-b-2 border-sky-400 text-sky-400 whitespace-nowrap cursor-pointer">
         🎬 Filmek
       </button>
-      <button onclick="switchTab('series')" id="tab-series" class="tab-btn py-3 border-b-2 border-transparent text-gray-400 hover:text-gray-200 whitespace-nowrap cursor-pointer">
+      <button type="button" onclick="switchTab('series')" id="tab-series" class="tab-btn py-3 border-b-2 border-transparent text-gray-400 hover:text-gray-200 whitespace-nowrap cursor-pointer">
         📺 Sorozatok
       </button>
-      <button onclick="switchTab('import')" id="tab-import" class="tab-btn py-3 border-b-2 border-transparent text-gray-400 hover:text-gray-200 whitespace-nowrap cursor-pointer">
+      <button type="button" onclick="switchTab('import')" id="tab-import" class="tab-btn py-3 border-b-2 border-transparent text-gray-400 hover:text-gray-200 whitespace-nowrap cursor-pointer">
         📥 Tömeges Import
       </button>
     </nav>
@@ -135,15 +144,15 @@
 
   <!-- Mobile Bottom Navigation -->
   <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#090b10]/95 backdrop-blur-lg border-t border-gray-800 grid grid-cols-3 pt-1.5 nav-bottom-safe">
-    <button onclick="switchTab('movies')" id="mob-tab-movies" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 text-sky-400 active:scale-95 transition">
+    <button type="button" onclick="switchTab('movies')" id="mob-tab-movies" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 text-sky-400 active:scale-95 transition">
       <span class="text-xl leading-none">🎬</span>
       <span class="text-[11px] font-semibold mt-1">Filmek</span>
     </button>
-    <button onclick="switchTab('series')" id="mob-tab-series" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 text-gray-400 active:scale-95 transition">
+    <button type="button" onclick="switchTab('series')" id="mob-tab-series" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 text-gray-400 active:scale-95 transition">
       <span class="text-xl leading-none">📺</span>
       <span class="text-[11px] font-medium mt-1">Sorozatok</span>
     </button>
-    <button onclick="switchTab('import')" id="mob-tab-import" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 text-gray-400 active:scale-95 transition">
+    <button type="button" onclick="switchTab('import')" id="mob-tab-import" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 text-gray-400 active:scale-95 transition">
       <span class="text-xl leading-none">📥</span>
       <span class="text-[11px] font-medium mt-1">Import</span>
     </button>
@@ -188,7 +197,20 @@
             <span>✅ Megnézettek is</span>
           </label>
 
-          <input type="text" id="searchMoviesInput" oninput="renderAll()" placeholder="Keresés címre..." class="w-full min-w-0 sm:flex-1 bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[40px] text-base sm:text-xs text-white focus:outline-none focus:border-sky-400">
+          <input
+            type="search"
+            id="searchMoviesInput"
+            name="watchlist_filter_search"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            data-lpignore="true"
+            data-form-type="other"
+            oninput="renderAll()"
+            placeholder="Keresés címre..."
+            class="w-full min-w-0 sm:flex-1 bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[40px] text-base sm:text-xs text-white focus:outline-none focus:border-sky-400"
+          >
         </div>
       </div>
 
@@ -242,7 +264,7 @@
           <textarea id="bulkImportText" rows="6" placeholder="Mad Max: Fury Road&#10;Ready Player One&#10;Dunkirk&#10;Sin City" class="w-full bg-gray-950 border border-gray-700 rounded-xl p-3 text-base sm:text-sm text-white focus:outline-none focus:border-sky-400"></textarea>
         </div>
 
-        <button onclick="runBulkImport()" id="bulkImportBtn" class="w-full sm:w-auto bg-gradient-to-r from-sky-400 to-indigo-500 active:scale-95 text-gray-950 font-bold text-sm px-5 min-h-[46px] rounded-xl transition cursor-pointer">
+        <button type="button" onclick="runBulkImport()" id="bulkImportBtn" class="w-full sm:w-auto bg-gradient-to-r from-sky-400 to-indigo-500 active:scale-95 text-gray-950 font-bold text-sm px-5 min-h-[46px] rounded-xl transition cursor-pointer">
           🚀 Beolvasás és adatok letöltése
         </button>
 
@@ -257,14 +279,14 @@
     <div class="bg-gray-900 border-t sm:border border-gray-700 rounded-t-3xl sm:rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden modal-bottom-safe">
       <div class="p-4 border-b border-gray-800 flex items-center justify-between">
         <h3 id="addModalTitle" class="font-bold text-base sm:text-lg text-white">➕ Új film hozzáadása</h3>
-        <button onclick="closeModal('addModal')" class="text-gray-400 hover:text-white w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 text-xl leading-none cursor-pointer">&times;</button>
+        <button type="button" onclick="closeModal('addModal')" class="text-gray-400 hover:text-white w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 text-xl leading-none cursor-pointer">&times;</button>
       </div>
 
       <div class="p-4 space-y-4 overflow-y-auto">
         <!-- Csak a Filmek fülön látható módválasztó (Film / Teljes széria) -->
         <div id="movieTypeSwitcher" class="grid grid-cols-2 bg-gray-950 p-1 rounded-xl border border-gray-800 text-xs font-semibold">
-          <button onclick="setAddType('movie')" id="addType-movie" class="py-2 rounded-lg bg-sky-500 text-gray-950 font-bold cursor-pointer">🎬 Film</button>
-          <button onclick="setAddType('collection')" id="addType-collection" class="py-2 rounded-lg text-gray-400 cursor-pointer">🎞️ Teljes széria</button>
+          <button type="button" onclick="setAddType('movie')" id="addType-movie" class="py-2 rounded-lg bg-sky-500 text-gray-950 font-bold cursor-pointer">🎬 Film</button>
+          <button type="button" onclick="setAddType('collection')" id="addType-collection" class="py-2 rounded-lg text-gray-400 cursor-pointer">🎞️ Teljes széria</button>
         </div>
 
         <p id="addTypeHint" class="text-[11px] text-gray-400 hidden">
@@ -272,8 +294,21 @@
         </p>
 
         <div class="flex gap-2">
-          <input type="text" id="tmdbSearchInput" onkeyup="if(event.key==='Enter') searchTMDB()" placeholder="Írd be a címet..." class="flex-1 min-w-0 bg-gray-950 border border-gray-700 rounded-xl px-3.5 min-h-[46px] text-base sm:text-sm text-white focus:outline-none focus:border-sky-400">
-          <button onclick="searchTMDB()" class="bg-sky-500 active:scale-95 hover:bg-sky-400 text-gray-950 font-bold px-4 sm:px-5 min-h-[46px] rounded-xl text-sm cursor-pointer shrink-0">
+          <input
+            type="search"
+            id="tmdbSearchInput"
+            name="tmdb_title_query"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            data-lpignore="true"
+            data-form-type="other"
+            onkeyup="if(event.key==='Enter') searchTMDB()"
+            placeholder="Írd be a címet..."
+            class="flex-1 min-w-0 bg-gray-950 border border-gray-700 rounded-xl px-3.5 min-h-[46px] text-base sm:text-sm text-white focus:outline-none focus:border-sky-400"
+          >
+          <button type="button" onclick="searchTMDB()" class="bg-sky-500 active:scale-95 hover:bg-sky-400 text-gray-950 font-bold px-4 sm:px-5 min-h-[46px] rounded-xl text-sm cursor-pointer shrink-0">
             Keresés
           </button>
         </div>
@@ -285,10 +320,10 @@
         <details class="bg-gray-950/80 border border-gray-800 rounded-2xl p-3 text-xs">
           <summary class="text-gray-400 hover:text-sky-300 font-semibold cursor-pointer">✍️ Kézi felvétel (ha nincs találat a keresőben)</summary>
           <div class="mt-3 space-y-2.5">
-            <input type="text" id="manualTitleInput" placeholder="Cím (pl. Ritka film vagy sorozat címe)" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
+            <input type="text" id="manualTitleInput" name="manual_title_entry" autocomplete="off" data-lpignore="true" data-form-type="other" placeholder="Cím (pl. Ritka film vagy sorozat címe)" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
             <div class="grid grid-cols-2 gap-2">
-              <input type="number" id="manualYearInput" placeholder="Év (pl. 2024)" class="bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
-              <input type="number" id="manualRuntimeInput" placeholder="Hossz percben (pl. 105)" class="bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
+              <input type="number" id="manualYearInput" autocomplete="off" placeholder="Év (pl. 2024)" class="bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
+              <input type="number" id="manualRuntimeInput" autocomplete="off" placeholder="Hossz percben (pl. 105)" class="bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
             </div>
             <select id="manualGenreSelect" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-white">
               <option value="Akció">Akció</option>
@@ -299,7 +334,7 @@
               <option value="Vígjáték">Vígjáték</option>
               <option value="Western">Western</option>
             </select>
-            <button onclick="addManualItem()" class="w-full bg-gray-800 hover:bg-gray-700 text-sky-300 font-bold min-h-[40px] rounded-xl border border-sky-500/30 cursor-pointer">
+            <button type="button" onclick="addManualItem()" class="w-full bg-gray-800 hover:bg-gray-700 text-sky-300 font-bold min-h-[40px] rounded-xl border border-sky-500/30 cursor-pointer">
               + Mentés kézzel
             </button>
           </div>
@@ -326,7 +361,7 @@
             </select>
           </div>
 
-          <button onclick="confirmAddItem()" id="confirmAddBtn" class="w-full bg-gradient-to-r from-sky-400 to-indigo-500 active:scale-95 text-gray-950 font-bold min-h-[46px] rounded-xl text-sm transition cursor-pointer">
+          <button type="button" onclick="confirmAddItem()" id="confirmAddBtn" class="w-full bg-gradient-to-r from-sky-400 to-indigo-500 active:scale-95 text-gray-950 font-bold min-h-[46px] rounded-xl text-sm transition cursor-pointer">
             ✅ Mentés a Watchlistbe
           </button>
         </div>
@@ -346,21 +381,21 @@
     <div class="bg-gray-900 border-t sm:border border-gray-700 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 space-y-4 max-h-[92vh] overflow-y-auto modal-bottom-safe">
       <div class="flex items-center justify-between border-b border-gray-800 pb-3">
         <h3 class="font-bold text-lg text-white">⚙️ Watchlist Beállítások & Szinkron</h3>
-        <button onclick="closeModal('settingsModal')" class="text-gray-400 hover:text-white w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 text-xl leading-none cursor-pointer">&times;</button>
+        <button type="button" onclick="closeModal('settingsModal')" class="text-gray-400 hover:text-white w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 text-xl leading-none cursor-pointer">&times;</button>
       </div>
 
       <div class="space-y-3 text-xs">
         <div>
           <label class="block text-gray-300 font-medium mb-1">TMDB API Key</label>
-          <input type="password" id="cfgTmdbKey" placeholder="pl. a1b2c3d4e5..." class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[42px] text-base sm:text-xs text-white">
+          <input type="text" id="cfgTmdbKey" autocomplete="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="pl. a1b2c3d4e5..." class="masked-secret w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[42px] text-base sm:text-xs text-white">
         </div>
         <div>
           <label class="block text-gray-300 font-medium mb-1">Watchlist JSONBin.io Bin ID</label>
-          <input type="text" id="cfgBinId" placeholder="pl. 675c8a1e..." class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[42px] text-base sm:text-xs text-white">
+          <input type="text" id="cfgBinId" autocomplete="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="pl. 675c8a1e..." class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[42px] text-base sm:text-xs text-white">
         </div>
         <div>
           <label class="block text-gray-300 font-medium mb-1">JSONBin.io X-Master-Key</label>
-          <input type="password" id="cfgBinKey" placeholder="pl. $2a$10$..." class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[42px] text-base sm:text-xs text-white">
+          <input type="text" id="cfgBinKey" autocomplete="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="pl. $2a$10$..." class="masked-secret w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[42px] text-base sm:text-xs text-white">
         </div>
 
         <!-- Privát Oscar összekötés (csak filmekhez) -->
@@ -368,11 +403,11 @@
           <div class="text-amber-300 font-bold">🏆 Privát Oscar összekötés (filmek 2026-os átviteléhez)</div>
           <div>
             <label class="block text-gray-300 font-medium mb-1">Privát Oscar Bin ID</label>
-            <input type="text" id="cfgOscarBinId" placeholder="A Privát Oscar oldal JSONBin ID-ja..." class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[40px] text-base sm:text-xs text-white">
+            <input type="text" id="cfgOscarBinId" autocomplete="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="A Privát Oscar oldal JSONBin ID-ja..." class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[40px] text-base sm:text-xs text-white">
           </div>
           <div>
             <label class="block text-gray-400 font-medium mb-1">Privát Oscar Master Key (opcionális, ha ugyanaz a fiók)</label>
-            <input type="password" id="cfgOscarBinKey" placeholder="Üresen hagyva a fenti kulcsot használja" class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[40px] text-base sm:text-xs text-white">
+            <input type="text" id="cfgOscarBinKey" autocomplete="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="Üresen hagyva a fenti kulcsot használja" class="masked-secret w-full bg-gray-950 border border-gray-700 rounded-xl px-3 min-h-[40px] text-base sm:text-xs text-white">
           </div>
         </div>
       </div>
@@ -380,18 +415,18 @@
       <div class="bg-gray-950 p-3 rounded-2xl border border-sky-500/30 space-y-2 text-xs">
         <label class="block text-sky-400 font-semibold">🎟️ Meghívókód beillesztése</label>
         <div class="flex gap-2">
-          <input type="text" id="pasteInviteInput" placeholder="Illeszd be ide a kapott linket vagy kódot..." class="flex-1 min-w-0 bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-base sm:text-xs text-white">
-          <button onclick="applyPastedInvite()" class="bg-sky-500 text-gray-950 font-bold px-3.5 min-h-[40px] rounded-xl text-xs shrink-0 cursor-pointer">
+          <input type="text" id="pasteInviteInput" autocomplete="off" spellcheck="false" data-lpignore="true" data-form-type="other" placeholder="Illeszd be ide a kapott linket vagy kódot..." class="flex-1 min-w-0 bg-gray-900 border border-gray-700 rounded-xl px-3 min-h-[40px] text-base sm:text-xs text-white">
+          <button type="button" onclick="applyPastedInvite()" class="bg-sky-500 text-gray-950 font-bold px-3.5 min-h-[40px] rounded-xl text-xs shrink-0 cursor-pointer">
             Betöltés
           </button>
         </div>
       </div>
 
       <div class="flex flex-col sm:flex-row gap-2 pt-1">
-        <button onclick="saveSettings()" class="flex-1 bg-gradient-to-r from-sky-400 to-indigo-500 active:scale-95 text-gray-950 font-bold min-h-[44px] rounded-xl text-xs cursor-pointer">
+        <button type="button" onclick="saveSettings()" class="flex-1 bg-gradient-to-r from-sky-400 to-indigo-500 active:scale-95 text-gray-950 font-bold min-h-[44px] rounded-xl text-xs cursor-pointer">
           Mentés és szinkronizálás
         </button>
-        <button onclick="copyShareLink()" class="bg-gray-800 active:scale-95 hover:bg-gray-700 text-sky-400 border border-sky-500/30 font-semibold px-4 min-h-[44px] rounded-xl text-xs cursor-pointer">
+        <button type="button" onclick="copyShareLink()" class="bg-gray-800 active:scale-95 hover:bg-gray-700 text-sky-400 border border-sky-500/30 font-semibold px-4 min-h-[44px] rounded-xl text-xs cursor-pointer">
           🔗 Meghívó link másolása
         </button>
       </div>
@@ -1592,24 +1627,24 @@
 
       const movieActionButtons = type === "movie" ? `
         <div class="space-y-2 pt-1">
-          <button onclick="markWatchedAndSendToOscar('${item.id}')" class="w-full min-h-[46px] rounded-xl text-xs font-extrabold cursor-pointer bg-gradient-to-r from-amber-400 to-yellow-500 active:scale-95 text-gray-950 shadow-lg flex items-center justify-center gap-1.5">
+          <button type="button" onclick="markWatchedAndSendToOscar('${item.id}')" class="w-full min-h-[46px] rounded-xl text-xs font-extrabold cursor-pointer bg-gradient-to-r from-amber-400 to-yellow-500 active:scale-95 text-gray-950 shadow-lg flex items-center justify-center gap-1.5">
             🏆 ${item.watched ? `Átvitel Privát Oscarba (${OSCAR_SEASON_YEAR})` : `Megnézve + Privát Oscar (${OSCAR_SEASON_YEAR})`}
           </button>
           <div class="flex gap-2">
-            <button onclick="toggleWatched('movie', '${item.id}')" class="flex-1 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer ${item.watched ? 'bg-emerald-600 text-white' : 'bg-gray-800 text-emerald-300 border border-emerald-500/30'}">
+            <button type="button" onclick="toggleWatched('movie', '${item.id}')" class="flex-1 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer ${item.watched ? 'bg-emerald-600 text-white' : 'bg-gray-800 text-emerald-300 border border-emerald-500/30'}">
               ${item.watched ? "✅ Megnézve (visszaállítás)" : "👁️ Csak megnézve"}
             </button>
-            <button onclick="deleteItem('movie', '${item.id}')" class="bg-red-950/80 text-red-300 px-4 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer">
+            <button type="button" onclick="deleteItem('movie', '${item.id}')" class="bg-red-950/80 text-red-300 px-4 min-h-[42px] rounded-xl text-xs font-bold cursor-pointer">
               🗑️
             </button>
           </div>
         </div>
       ` : `
         <div class="flex gap-2 pt-1">
-          <button onclick="toggleWatched('series', '${item.id}')" class="flex-1 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer ${item.watched ? 'bg-emerald-600 text-white' : 'bg-gray-800 text-emerald-300 border border-emerald-500/30'}">
+          <button type="button" onclick="toggleWatched('series', '${item.id}')" class="flex-1 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer ${item.watched ? 'bg-emerald-600 text-white' : 'bg-gray-800 text-emerald-300 border border-emerald-500/30'}">
             ${item.watched ? "✅ Megnézve (kattints a visszaállításhoz)" : "👁️ Megjelölés megnézettként"}
           </button>
-          <button onclick="deleteItem('series', '${item.id}')" class="bg-red-950/80 text-red-300 px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer">
+          <button type="button" onclick="deleteItem('series', '${item.id}')" class="bg-red-950/80 text-red-300 px-4 min-h-[44px] rounded-xl text-xs font-bold cursor-pointer">
             🗑️
           </button>
         </div>
@@ -1618,7 +1653,7 @@
       return `
         <div class="relative">
           ${backdrop ? `<img src="${backdrop}" class="w-full h-40 sm:h-48 object-cover opacity-40">` : `<div class="w-full h-24 bg-gradient-to-r from-sky-950 to-indigo-950"></div>`}
-          <button onclick="closeModal('detailModal')" class="absolute top-3 right-3 text-white w-9 h-9 flex items-center justify-center rounded-full bg-black/70 text-xl cursor-pointer">&times;</button>
+          <button type="button" onclick="closeModal('detailModal')" class="absolute top-3 right-3 text-white w-9 h-9 flex items-center justify-center rounded-full bg-black/70 text-xl cursor-pointer">&times;</button>
         </div>
 
         <div class="p-4 sm:p-5 -mt-14 relative space-y-4">
@@ -1794,10 +1829,10 @@
               <p class="text-xs text-gray-400">${maxRt > 0 ? `Max. ${maxRt} perces filmekből sorsolva` : "Minden elérhető műfajból 1-1 egyedi jelölt"}${skippedInfo}</p>
             </div>
             <div class="flex items-center gap-2">
-              <button onclick="pickRandomWatch()" class="bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 font-bold text-xs px-3 py-2 rounded-xl cursor-pointer">
+              <button type="button" onclick="pickRandomWatch()" class="bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 font-bold text-xs px-3 py-2 rounded-xl cursor-pointer">
                 🔄 Újra
               </button>
-              <button onclick="closeModal('detailModal')" class="text-gray-400 hover:text-white w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 text-xl leading-none cursor-pointer">&times;</button>
+              <button type="button" onclick="closeModal('detailModal')" class="text-gray-400 hover:text-white w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 text-xl leading-none cursor-pointer">&times;</button>
             </div>
           </div>
 
@@ -1938,7 +1973,7 @@
       document.getElementById("genreFilterPills").innerHTML = all.map(g => {
         const active = state.selectedGenre === g;
         return `
-          <button onclick="state.selectedGenre='${g}'; renderAll();" class="px-3.5 min-h-[36px] rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0 transition ${
+          <button type="button" onclick="state.selectedGenre='${g}'; renderAll();" class="px-3.5 min-h-[36px] rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0 transition ${
             active ? "bg-sky-500 text-gray-950" : "bg-gray-800 text-gray-300 hover:bg-gray-700"
           }">${g}</button>
         `;
