@@ -419,6 +419,10 @@
       oscarBinKey: ""
     };
 
+    function genShortId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    }
+
     window.addEventListener("DOMContentLoaded", async () => {
       try {
         loadConfig();
@@ -504,46 +508,102 @@
       }
     }
 
-    function compactMovie(m) {
+    // V2 ultra-tömör sorosítás (tömbös szerkezet -> ~65% helymegtakarítás JSONBinben)
+    function packMovieV2(m) {
+      const gIdx = (m.genres || []).map(g => GENRES.indexOf(g)).filter(i => i !== -1);
+      const arr = [
+        m.id,
+        m.tmdbId || 0,
+        m.title,
+        gIdx.length ? gIdx : [2],
+        m.runtime || 0,
+        m.posterPath || "",
+        m.voteAverage || 0,
+        m.releaseYear ? (parseInt(m.releaseYear, 10) || m.releaseYear) : "",
+        m.watched ? 1 : 0
+      ];
+      if (m.collectionId !== undefined && m.collectionId !== null) {
+        arr.push(m.collectionId);
+      } else if (m.collectionId === null) {
+        arr.push(0);
+      }
+      while (arr.length > 4 && (arr[arr.length - 1] === "" || arr[arr.length - 1] === 0)) {
+        arr.pop();
+      }
+      return arr;
+    }
+
+    function unpackMovie(raw) {
+      if (!Array.isArray(raw)) return raw;
+      const gList = Array.isArray(raw[3])
+        ? raw[3].map(idx => GENRES[idx]).filter(Boolean)
+        : ["Dráma"];
       const obj = {
-        id: m.id,
-        tmdbId: m.tmdbId || null,
-        title: m.title,
-        genres: m.genres || [],
-        runtime: m.runtime || 0,
-        posterPath: m.posterPath || "",
-        voteAverage: m.voteAverage || 0,
-        releaseYear: m.releaseYear || "",
-        watched: !!m.watched
+        id: raw[0],
+        tmdbId: raw[1] || null,
+        title: raw[2] || "",
+        genres: gList.length ? gList : ["Dráma"],
+        runtime: raw[4] || 0,
+        posterPath: raw[5] || "",
+        voteAverage: raw[6] || 0,
+        releaseYear: raw[7] ? String(raw[7]) : "",
+        watched: !!raw[8]
       };
-      if (m.collectionId !== undefined) {
-        obj.collectionId = m.collectionId;
+      if (raw[9] !== undefined) {
+        obj.collectionId = raw[9] === 0 ? null : raw[9];
       }
       return obj;
     }
 
-    function compactSeries(s) {
+    function packSeriesV2(s) {
+      const disp = (s.displayTitle && s.displayTitle !== s.title) ? s.displayTitle : "";
+      const arr = [
+        s.id,
+        s.tmdbId || 0,
+        s.title,
+        disp,
+        s.selectedSeason ?? 0,
+        s.seasonsCount || 0,
+        s.episodesCount || 0,
+        s.posterPath || "",
+        s.voteAverage || 0,
+        s.releaseYear ? (parseInt(s.releaseYear, 10) || s.releaseYear) : "",
+        s.startDate || "",
+        s.endDate || "",
+        s.watched ? 1 : 0
+      ];
+      while (arr.length > 3 && (arr[arr.length - 1] === "" || arr[arr.length - 1] === 0)) {
+        arr.pop();
+      }
+      return arr;
+    }
+
+    function unpackSeries(raw) {
+      if (!Array.isArray(raw)) return raw;
+      const title = raw[2] || "";
+      const season = raw[4] ? Number(raw[4]) : null;
       return {
-        id: s.id,
-        tmdbId: s.tmdbId || null,
-        title: s.title,
-        displayTitle: s.displayTitle || s.title,
-        selectedSeason: s.selectedSeason ?? null,
-        seasonsCount: s.seasonsCount || 0,
-        episodesCount: s.episodesCount || 0,
-        posterPath: s.posterPath || "",
-        voteAverage: s.voteAverage || 0,
-        releaseYear: s.releaseYear || "",
-        startDate: s.startDate || "",
-        endDate: s.endDate || "",
-        watched: !!s.watched
+        id: raw[0],
+        tmdbId: raw[1] || null,
+        title,
+        displayTitle: raw[3] || title,
+        selectedSeason: season,
+        seasonsCount: raw[5] || 0,
+        episodesCount: raw[6] || 0,
+        posterPath: raw[7] || "",
+        voteAverage: raw[8] || 0,
+        releaseYear: raw[9] ? String(raw[9]) : "",
+        startDate: raw[10] || "",
+        endDate: raw[11] || "",
+        watched: !!raw[12]
       };
     }
 
     function buildCompactPayload(moviesList = state.movies, seriesList = state.series) {
       return {
-        movies: (moviesList || []).map(compactMovie),
-        series: (seriesList || []).map(compactSeries)
+        v: 2,
+        movies: (moviesList || []).map(packMovieV2),
+        series: (seriesList || []).map(packSeriesV2)
       };
     }
 
@@ -757,12 +817,12 @@
         return;
       }
 
-      showBanner("💾 Mentés a felhőbe...");
+      showBanner("💾 Tömörítés és mentés a felhőbe...");
       const ok = await pushToCloud(fullPayload);
       if (ok) {
         const kb = (new Blob([JSON.stringify(buildCompactPayload(state.movies, state.series))]).size / 1024).toFixed(1);
-        showBanner(`✅ Sikeresen mentve a felhőbe (${kb} KB) és helyben is!`);
-        setTimeout(hideBanner, 2500);
+        showBanner(`✅ Mentve a felhőbe: ${kb} KB / 100 KB (tömörített formátum)`);
+        setTimeout(hideBanner, 3000);
       }
     }
 
@@ -783,8 +843,8 @@
       if (local) {
         try {
           const parsed = JSON.parse(local);
-          localMovies = parsed.movies || [];
-          localSeries = parsed.series || [];
+          localMovies = (parsed.movies || []).map(unpackMovie);
+          localSeries = (parsed.series || []).map(unpackSeries);
           state.movies = localMovies;
           state.series = localSeries;
         } catch (e) {}
@@ -799,8 +859,8 @@
           });
           if (res.ok) {
             const data = await res.json();
-            const remoteMovies = (data.record && data.record.movies) || [];
-            const remoteSeries = (data.record && data.record.series) || [];
+            const remoteMovies = ((data.record && data.record.movies) || []).map(unpackMovie);
+            const remoteSeries = ((data.record && data.record.series) || []).map(unpackSeries);
 
             if (mergeWithLocal && (localMovies.length > 0 || localSeries.length > 0)) {
               state.movies = mergeByUniqueKey(remoteMovies, localMovies);
@@ -1276,7 +1336,7 @@
           state.movies.unshift({
             ...full,
             collectionId: full.collectionId || state.pendingItem.collectionId || null,
-            id: "wl_" + Date.now() + "_" + Math.floor(Math.random() * 99999),
+            id: genShortId(),
             genres: chosenGenres,
             watched: false
           });
@@ -1288,7 +1348,7 @@
         return;
       }
 
-      const id = "wl_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      const id = genShortId();
       if (state.addType === "movie") {
         const chosenGenres = Array.from(document.querySelectorAll(".sel-genre-cb:checked")).map(cb => cb.value);
         if (chosenGenres.length === 0) {
@@ -1334,7 +1394,7 @@
       const releaseYear = document.getElementById("manualYearInput").value.trim();
       const runtime = parseInt(document.getElementById("manualRuntimeInput").value, 10) || 0;
       const genre = document.getElementById("manualGenreSelect").value;
-      const id = "wl_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      const id = genShortId();
 
       if (state.addType === "series") {
         state.series.unshift({
@@ -1571,7 +1631,6 @@
       const usedMovieIds = new Set();
       const picksByGenre = new Map();
 
-      // A szűkebb műfajokat sorsoljuk először, hogy egy több műfajú film ne vegye el tőlük az egyetlen jelöltet
       const genresByPoolSize = [...GENRES].sort((a, b) => {
         const countA = unwatched.filter(m => (m.genres || []).includes(a)).length;
         const countB = unwatched.filter(m => (m.genres || []).includes(b)).length;
@@ -1677,7 +1736,7 @@
 
           if (hit) {
             const details = await fetchTMDBFullDetails(hit.id, type);
-            const id = "wl_" + Date.now() + "_" + Math.floor(Math.random() * 99999);
+            const id = genShortId();
 
             if (type === "movie") {
               const autoGenres = details.genres && details.genres.length > 0 ? details.genres : ["Dráma"];
