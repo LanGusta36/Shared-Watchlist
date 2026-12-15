@@ -101,20 +101,16 @@
 
       <!-- Action Buttons -->
       <div class="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto overflow-x-auto no-scrollbar">
-        <button onclick="manualSave()" title="Mentés felhőbe és helyben" class="bg-emerald-500/20 border border-emerald-500/40 active:scale-95 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold min-h-[38px] px-2.5 sm:px-3 rounded-xl flex items-center justify-center gap-1 transition cursor-pointer shrink-0">
+        <button onclick="manualSave()" title="Mentés felhőbe és helyben" class="bg-emerald-500/20 border border-emerald-500/40 active:scale-95 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold min-h-[38px] px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0">
           💾 <span>Mentés</span>
         </button>
 
-        <button onclick="manualRefresh()" title="Szinkronizálás és összefésülés" class="bg-gray-800/90 active:scale-95 hover:bg-gray-700 text-gray-200 text-xs font-medium min-h-[38px] px-2.5 sm:px-3 rounded-xl flex items-center justify-center gap-1 transition cursor-pointer shrink-0">
+        <button onclick="manualRefresh()" title="Szinkronizálás és összefésülés" class="bg-gray-800/90 active:scale-95 hover:bg-gray-700 text-gray-200 text-xs font-medium min-h-[38px] px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0">
           🔄 <span>Szinkron</span>
         </button>
 
-        <button id="randomWatchBtn" onclick="pickRandomWatch()" class="flex-1 sm:flex-initial bg-indigo-500/20 border border-indigo-500/40 active:scale-95 hover:bg-indigo-500/30 text-indigo-300 font-semibold text-xs min-h-[38px] px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0">
+        <button id="randomWatchBtn" onclick="pickRandomWatch()" class="flex-1 sm:flex-initial bg-indigo-500/20 border border-indigo-500/40 active:scale-95 hover:bg-indigo-500/30 text-indigo-300 font-semibold text-xs min-h-[38px] px-3.5 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0">
           🎲 <span>Mit nézzünk?</span>
-        </button>
-
-        <button onclick="openAddModal()" class="bg-gradient-to-r from-sky-400 to-indigo-500 active:scale-95 text-gray-950 font-bold text-xs sm:text-sm min-h-[38px] px-3 sm:px-3.5 rounded-xl flex items-center justify-center gap-1 transition cursor-pointer shrink-0">
-          <span class="text-base leading-none">+</span> <span>Hozzáadás</span>
         </button>
 
         <button onclick="openModal('settingsModal')" title="Beállítások" class="hidden sm:flex bg-gray-800/90 active:scale-95 hover:bg-gray-700 text-gray-300 min-h-[38px] min-w-[38px] items-center justify-center rounded-xl transition cursor-pointer shrink-0">
@@ -201,9 +197,6 @@
             <input type="checkbox" id="filterSeriesWatchedOnly" onchange="renderAll()" class="accent-emerald-500 w-4 h-4 rounded">
             <span>✅ Csak megnézettek</span>
           </label>
-          <button onclick="openAddModal('series')" class="bg-purple-500 hover:bg-purple-400 text-white font-bold text-xs px-4 min-h-[40px] rounded-xl cursor-pointer shrink-0">
-            + Új sorozat
-          </button>
         </div>
       </div>
 
@@ -245,19 +238,19 @@
   <div id="addModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-gray-900 border-t sm:border border-gray-700 rounded-t-3xl sm:rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden modal-bottom-safe">
       <div class="p-4 border-b border-gray-800 flex items-center justify-between">
-        <h3 class="font-bold text-base sm:text-lg text-white">➕ Hozzáadás a Watchlisthez</h3>
+        <h3 id="addModalTitle" class="font-bold text-base sm:text-lg text-white">➕ Új film hozzáadása</h3>
         <button onclick="closeModal('addModal')" class="text-gray-400 hover:text-white w-9 h-9 flex items-center justify-center rounded-full bg-gray-800 text-xl leading-none cursor-pointer">&times;</button>
       </div>
 
       <div class="p-4 space-y-4 overflow-y-auto">
-        <div class="grid grid-cols-3 bg-gray-950 p-1 rounded-xl border border-gray-800 text-xs font-semibold">
-          <button onclick="setAddType('movie')" id="addType-movie" class="py-2 rounded-lg bg-sky-500 text-gray-950 cursor-pointer">🎬 Film</button>
+        <!-- Csak a Filmek fülön látható módválasztó (Film / Teljes széria) -->
+        <div id="movieTypeSwitcher" class="grid grid-cols-2 bg-gray-950 p-1 rounded-xl border border-gray-800 text-xs font-semibold">
+          <button onclick="setAddType('movie')" id="addType-movie" class="py-2 rounded-lg bg-sky-500 text-gray-950 font-bold cursor-pointer">🎬 Film</button>
           <button onclick="setAddType('collection')" id="addType-collection" class="py-2 rounded-lg text-gray-400 cursor-pointer">🎞️ Teljes széria</button>
-          <button onclick="setAddType('series')" id="addType-series" class="py-2 rounded-lg text-gray-400 cursor-pointer">📺 Sorozat</button>
         </div>
 
         <p id="addTypeHint" class="text-[11px] text-gray-400 hidden">
-          💡 Írd be a széria nevét (pl. <b>Fűrész</b>, <b>Shop-stop</b> / <b>Clerks</b>, <b>Sikoly</b>), és egyben hozzáadhatod a részeket a filmekhez!
+          💡 Írd be a filmsorozat nevét (pl. <b>Fűrész</b>, <b>Shop-stop</b> / <b>Clerks</b>, <b>Sikoly</b>), és egyben hozzáadhatod a részeket a filmekhez!
         </p>
 
         <div class="flex gap-2">
@@ -268,7 +261,7 @@
         </div>
 
         <div id="tmdbSearchResults" class="space-y-2.5">
-          <p class="text-xs text-gray-500 text-center py-6">Keress rá a filmre, szériára vagy sorozatra...</p>
+          <p id="tmdbSearchPlaceholder" class="text-xs text-gray-500 text-center py-6">Írj be egy címet a kereséshez...</p>
         </div>
 
         <details class="bg-gray-950/80 border border-gray-800 rounded-2xl p-3 text-xs">
@@ -1053,17 +1046,40 @@
     }
 
     function openAddModal(forcedType) {
-      setAddType(forcedType || (state.activeTab === "series" ? "series" : "movie"));
+      const target = forcedType || (state.activeTab === "series" ? "series" : "movie");
+      const isSeriesMode = target === "series";
+
+      document.getElementById("addModalTitle").textContent = isSeriesMode
+        ? "📺 Új sorozat hozzáadása"
+        : "🎬 Új film / széria hozzáadása";
+
+      document.getElementById("movieTypeSwitcher").style.display = isSeriesMode ? "none" : "grid";
+      document.getElementById("manualGenreSelect").style.display = isSeriesMode ? "none" : "block";
+      document.getElementById("manualTitleInput").placeholder = isSeriesMode
+        ? "Sorozat címe (pl. Ritka sorozat)"
+        : "Film címe (pl. Ritka film)";
+      document.getElementById("manualRuntimeInput").placeholder = isSeriesMode
+        ? "Epizódok száma (pl. 10)"
+        : "Hossz percben (pl. 105)";
+
+      setAddType(isSeriesMode ? "series" : "movie");
+
       document.getElementById("tmdbSearchInput").value = "";
-      document.getElementById("tmdbSearchResults").innerHTML = `<p class="text-xs text-gray-500 text-center py-6">Írj be egy címet a kereséshez...</p>`;
+      document.getElementById("tmdbSearchInput").placeholder = isSeriesMode
+        ? "Írd be a sorozat címét..."
+        : "Írd be a film vagy széria címét...";
+      document.getElementById("tmdbSearchResults").innerHTML = `<p class="text-xs text-gray-500 text-center py-6">${
+        isSeriesMode ? "Írj be egy sorozatcímet a kereséshez..." : "Írj be egy film- vagy szériacímet a kereséshez..."
+      }</p>`;
       document.getElementById("selectedItemForm").classList.add("hidden");
       openModal("addModal");
     }
 
     function setAddType(t) {
       state.addType = t;
-      ["movie", "collection", "series"].forEach(k => {
+      ["movie", "collection"].forEach(k => {
         const btn = document.getElementById(`addType-${k}`);
+        if (!btn) return;
         btn.className = k === t
           ? "py-2 rounded-lg bg-sky-500 text-gray-950 font-bold cursor-pointer"
           : "py-2 rounded-lg text-gray-400 cursor-pointer";
@@ -1832,7 +1848,17 @@
       if (maxRuntime > 0) list = list.filter(m => m.runtime > 0 && m.runtime <= maxRuntime);
       if (q) list = list.filter(m => m.title.toLowerCase().includes(q) || (m.originalTitle || "").toLowerCase().includes(q));
 
-      document.getElementById("moviesGrid").innerHTML = list.map(m => {
+      const addMovieCard = `
+        <button type="button" onclick="openAddModal('movie')" class="group bg-[#0e1118] hover:bg-[#131824] rounded-2xl border-2 border-dashed border-gray-800 hover:border-sky-500/50 card-hover flex flex-col items-center justify-center p-4 min-h-[240px] text-center cursor-pointer transition">
+          <div class="w-12 h-12 rounded-full bg-sky-500/15 group-hover:bg-sky-500/25 border border-sky-500/25 flex items-center justify-center text-sky-400 text-2xl font-bold transition mb-3">
+            +
+          </div>
+          <div class="font-bold text-xs sm:text-sm text-white leading-snug">Új film hozzáadása</div>
+          <div class="text-[11px] text-gray-400 mt-1">Film vagy filmsorozat</div>
+        </button>
+      `;
+
+      const cardsHtml = list.map(m => {
         const poster = m.posterPath ? `https://image.tmdb.org/t/p/w342${m.posterPath}` : "https://via.placeholder.com/342x513?text=Nincs+Poszter";
         return `
           <div onclick="openDetailModal('movie', '${m.id}')" class="bg-gray-900 rounded-2xl overflow-hidden border border-gray-800 card-hover flex flex-col relative cursor-pointer ${m.watched ? 'opacity-50' : ''}">
@@ -1853,6 +1879,8 @@
           </div>
         `;
       }).join("");
+
+      document.getElementById("moviesGrid").innerHTML = addMovieCard + cardsHtml;
     }
 
     function renderSeriesGrid() {
@@ -1861,16 +1889,17 @@
         ? state.series.filter(s => s.watched)
         : state.series.filter(s => !s.watched);
 
-      if (list.length === 0) {
-        document.getElementById("seriesGrid").innerHTML = `
-          <div class="col-span-full bg-gray-900/60 border border-gray-800 rounded-2xl p-6 text-center text-xs text-gray-400">
-            ${watchedOnly ? "Még nincs megnézettként jelölt sorozat." : "Nincs megnézetlen sorozat a listában."}
+      const addSeriesCard = `
+        <button type="button" onclick="openAddModal('series')" class="group bg-[#0e1118] hover:bg-[#151224] rounded-2xl border-2 border-dashed border-gray-800 hover:border-purple-500/50 card-hover flex flex-col items-center justify-center p-4 min-h-[250px] text-center cursor-pointer transition">
+          <div class="w-12 h-12 rounded-full bg-purple-500/15 group-hover:bg-purple-500/25 border border-purple-500/25 flex items-center justify-center text-purple-400 text-2xl font-bold transition mb-3">
+            +
           </div>
-        `;
-        return;
-      }
+          <div class="font-bold text-xs sm:text-sm text-white leading-snug">Új sorozat hozzáadása</div>
+          <div class="text-[11px] text-gray-400 mt-1">Teljes sorozat vagy évad</div>
+        </button>
+      `;
 
-      document.getElementById("seriesGrid").innerHTML = list.map(s => {
+      const cardsHtml = list.map(s => {
         const poster = s.posterPath ? `https://image.tmdb.org/t/p/w342${s.posterPath}` : "https://via.placeholder.com/342x513?text=Nincs+Poszter";
         const titleText = s.displayTitle || s.title;
         const badgeText = s.selectedSeason ? `${s.selectedSeason}. évad` : `${s.seasonsCount} évad`;
@@ -1897,6 +1926,8 @@
           </div>
         `;
       }).join("");
+
+      document.getElementById("seriesGrid").innerHTML = addSeriesCard + cardsHtml;
     }
 
     function switchTab(tab, scroll = true) {
